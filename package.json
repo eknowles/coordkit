@@ -11,8 +11,8 @@
     "test": "bun test --parallel src",
     "coverage": "vitest run --coverage",
     "lint": "bun lint --no-script src",
-    "format": "bun fmt --no-script src scripts vite.config.ts",
-    "format:check": "bun fmt --no-script --check src scripts vite.config.ts",
+    "format": "bun fmt --no-script src scripts vite.config.ts vite.effect-ui.config.ts",
+    "format:check": "bun fmt --no-script --check src scripts vite.config.ts vite.effect-ui.config.ts",
     "prepare": "effect-tsgo patch --typescript"
   },
   "dependencies": {
