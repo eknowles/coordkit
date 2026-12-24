@@ -223,7 +223,7 @@ describe('<coordkit-map>', () => {
     )
   })
 
-  test('takes properties by assignment, as Snabbdom sets them, and redraws the overlay', async () => {
+  test('takes properties by assignment, as the renderer sets them, and redraws the overlay', async () => {
     const { element } = mountElement()
     Reflect.set(element, 'cue', Option.some({ lat: 51.5, lon: 0 }))
     Reflect.set(element, 'gridToggles', { ...defaultGridToggles(), Gars: true })

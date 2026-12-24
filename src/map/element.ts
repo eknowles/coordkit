@@ -98,7 +98,7 @@ export class CoordkitMapElement extends HTMLElement {
     }
   }
 
-  // NOTE: Snabbdom removes the element's event listeners before this runs, so nothing is emitted here.
+  // NOTE: the view is already gone when this runs, so nothing is emitted here.
   disconnectedCallback(): void {
     this.#removeListeners()
     if (Option.isSome(this.#maybeHost)) {
@@ -315,7 +315,7 @@ export class CoordkitMapElement extends HTMLElement {
   }
 }
 
-// NOTE: Snabbdom sets properties by assignment, so each one gets an accessor on the prototype.
+// NOTE: the renderer sets properties by assignment, so each one gets an accessor on the prototype.
 mapPropertyNames.forEach(name => {
   Object.defineProperty(CoordkitMapElement.prototype, name, {
     configurable: true,

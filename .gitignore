@@ -1,11 +1,7 @@
 node_modules
 dist
-dist-effect-ui
 .devbox
 *.log
 .DS_Store
 coverage
 .tmp
-
-# Foldkit source for reference; fetch it with `just foldkit-source`
-repos/

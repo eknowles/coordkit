@@ -1,5 +1,3 @@
-// NOTE: every effect/ui API is experimental in Effect 4.2; the trial uses them on purpose.
-// @effect-diagnostics experimentalApiUsage:off
 import clsx from 'clsx'
 import { Data, Duration, Effect, Schema } from 'effect'
 import { Command, UiSchema } from 'effect/ui'
@@ -34,10 +32,11 @@ class ClipboardRefusedError extends Data.TaggedError('ClipboardRefusedError')<{
   readonly cause: unknown
 }> {}
 
-export const CopyText = Command.make(
-  'CopyText',
-  { args: { text: Schema.String } },
-  ({ text }) =>
+export class CopyText extends Command.Service<CopyText>()('coordkit/CopyText', {
+  args: { text: Schema.String },
+  success: CopyCellMessage,
+}) {
+  static readonly layer = this.toLayer(({ text }) =>
     Effect.tryPromise({
       try: () => navigator.clipboard.writeText(text),
       catch: cause => new ClipboardRefusedError({ cause }),
@@ -47,7 +46,8 @@ export const CopyText = Command.make(
         onFailure: () => CopyCellMessage.FailedCopyText(),
       }),
     ),
-)
+  )
+}
 
 const FEEDBACK_DURATION = Duration.millis(1200)
 

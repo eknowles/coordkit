@@ -15,7 +15,7 @@ import * as CameraRequest from './cameraRequest'
 
 /**
  * The properties of `<coordkit-map>`, declared once. The element's TypeScript type and the
- * Foldkit binding (`CustomElement.define` in view.ts) are both derived from this record.
+ * Effect UI binding (`Html.customElement` in view.ts) are both derived from this record.
  */
 export const mapPropertyFields = {
   profile: ProfileId,

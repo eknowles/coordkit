@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-import { foldkit } from '@foldkit/vite-plugin'
+import { DevToolsVite } from '@effect/ui-devtools/node'
 import tailwindcss from '@tailwindcss/vite'
 
 const DAY = 24 * 60 * 60
@@ -24,11 +24,12 @@ const cacheAsViewed = (
 export default defineConfig({
   // NOTE: relative asset paths let the build run from a GitHub Pages project sub-path.
   base: './',
-  // NOTE: `@/` is the Foldkit root in src/app/; tsconfig.json declares it.
+  // NOTE: `@/` is the root component in src/app/; tsconfig.json declares it.
   resolve: { tsconfigPaths: true },
   plugins: [
     tailwindcss(),
-    foldkit(),
+    // NOTE: the pointer sends a message for every movement, which would fill the overlay's list.
+    DevToolsVite.plugin({ overlay: { exclude: ['MovedCursor'] } }),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',

@@ -1,13 +1,11 @@
-import { Effect, Option, Schema } from 'effect'
+import { Effect, Schema } from 'effect'
 
-import { RadioGroup } from '@foldkit/ui'
-
-import { GridToggles, MapStyle, RangeRings } from '../../core/domain'
-import { GarsPrecision } from '../../core/systems/gars'
-import { MgrsPrecision } from '../../core/systems/mgrs'
-import { DEFAULT_PROFILE, ProfileId } from '../../core/systems/profiles'
-import { defaultGridToggles } from '../../core/systems/registry'
-import { TileZoom } from '../../core/systems/tile'
+import { GridToggles, MapStyle, RangeRings } from '../core/domain'
+import { GarsPrecision } from '../core/systems/gars'
+import { MgrsPrecision } from '../core/systems/mgrs'
+import { DEFAULT_PROFILE, ProfileId } from '../core/systems/profiles'
+import { defaultGridToggles } from '../core/systems/registry'
+import { TileZoom } from '../core/systems/tile'
 
 const DEFAULT_TILE_ZOOM = 12
 
@@ -57,18 +55,3 @@ export const STORAGE_KEY = 'coordkit:settings:v5'
 export const ValuesJsonString = Schema.fromJsonString(
   Schema.toCodecJson(Values),
 )
-
-export const Model = Schema.Struct({
-  values: Values,
-  profileRadioGroup: RadioGroup.Model,
-  basemapRadioGroup: RadioGroup.Model,
-  projectionRadioGroup: RadioGroup.Model,
-})
-export type Model = typeof Model.Type
-
-export const init = (maybeSavedValues: Option.Option<Values>): Model => ({
-  values: Option.getOrElse(maybeSavedValues, () => defaultValues),
-  profileRadioGroup: RadioGroup.init({ id: 'profile' }),
-  basemapRadioGroup: RadioGroup.init({ id: 'basemap' }),
-  projectionRadioGroup: RadioGroup.init({ id: 'projection' }),
-})

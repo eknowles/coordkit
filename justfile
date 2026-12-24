@@ -11,23 +11,15 @@ default:
 install:
     bun install --frozen-lockfile
 
-# Run the Vite dev server with Foldkit DevTools
+# Run the Vite dev server with the Effect UI devtools
 dev port="5180":
     bun run dev --port {{port}}
-
-# Run the Effect UI trial (effect-ui.html) with the Effect UI devtools
-dev-effect-ui port="5190":
-    bunx vite --config vite.effect-ui.config.ts --port {{port}} --open /effect-ui.html
-
-# Build the Effect UI trial into dist-effect-ui/
-build-effect-ui:
-    bunx vite build --config vite.effect-ui.config.ts
 
 # Type-check the project
 typecheck:
     bun run typecheck
 
-# Lint with bun lint and the Foldkit plugin rules
+# Lint with bun lint
 lint:
     bun run lint
 
@@ -58,19 +50,6 @@ build:
 # Add the coverage badge and HTML report to dist/ (run after check and build)
 publish-coverage:
     bun scripts/coverage-report.ts
-
-# Clone the Foldkit source for the installed foldkit version, as a read-only reference (not committed)
-foldkit-source dir="repos/foldkit":
-    #!/usr/bin/env bash
-    set -euo pipefail
-    tag="foldkit@$(node -p "require('./node_modules/foldkit/package.json').version")"
-    if [ -d "{{dir}}/.git" ] && git -C "{{dir}}" tag --points-at HEAD | grep -qxF "$tag"; then
-      echo "{{dir}} is already at $tag"
-      exit 0
-    fi
-    rm -rf "{{dir}}"
-    git clone --quiet --depth 1 --branch "$tag" https://github.com/foldkit/foldkit.git "{{dir}}"
-    echo "Cloned $tag into {{dir}}"
 
 # Serve the built site locally
 preview port="4173": build
