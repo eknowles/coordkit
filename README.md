@@ -9,7 +9,7 @@
 [![Deploy](https://github.com/eknowles/coordkit/actions/workflows/pages.yml/badge.svg)](https://github.com/eknowles/coordkit/actions/workflows/pages.yml)
 [![Coverage](https://eknowles.github.io/coordkit/badges/coverage.svg)](https://eknowles.github.io/coordkit/coverage/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Foldkit](https://img.shields.io/badge/Foldkit-Elm_Architecture-111113)](https://foldkit.dev)
+[![Effect UI](https://img.shields.io/badge/Effect_UI-Elm_Architecture-111113)](https://effect.website)
 [![MapLibre](https://img.shields.io/badge/MapLibre_GL-globe-396cb2?logo=maplibre&logoColor=white)](https://maplibre.org/)
 [![PWA](https://img.shields.io/badge/PWA-offline-5a0fc8?logo=pwa&logoColor=white)](#install-and-offline-use)
 
@@ -116,8 +116,7 @@ All positions use the [WGS84](https://en.wikipedia.org/wiki/World_Geodetic_Syste
 
 |                                                                                    | Tool                                                                                                                                       | Use                                                                                             |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| <img src="https://foldkit.dev/favicon.svg" width="16" alt="" />                    | [Foldkit](https://foldkit.dev)                                                                                                             | The Elm Architecture in TypeScript: one Model, an `update` function, Commands and Subscriptions |
-| <img src="https://effect.website/favicon.png" width="16" alt="" />                 | [Effect](https://effect.website)                                                                                                           | Schemas for the Model and Messages, and the effects in Commands                                 |
+| <img src="https://effect.website/favicon.png" width="16" alt="" /> | [Effect](https://effect.website) and its `effect/ui` modules | The Elm Architecture in TypeScript: Models, Messages, an `update` function, Commands and Subscriptions, with Schemas for all of the data |
 | <img src="https://maplibre.org/favicon.ico" width="16" alt="" />                   | [MapLibre GL JS](https://maplibre.org)                                                                                                     | The map, the globe projection, and the grid lines and labels                                    |
 | <img src="https://vite.dev/logo.svg" width="16" alt="" />                          | [Vite](https://vite.dev)                                                                                                                   | The development server and the build                                                            |
 | <img src="https://bun.sh/logo.svg" width="16" alt="" />                            | [Bun](https://bun.sh)                                                                                                                      | Packages, scripts, unit tests, linting and formatting                                           |
@@ -138,13 +137,13 @@ The tests are in three groups:
 
 - **Unit tests** for each coordinate system. They compare the results with proj4js, the mgrs package and published reference values.
 - **Story tests** for `update`. They send Messages and check the Model and the Commands.
-- **Scene tests** for the view. They find controls by their accessible names and click them, as a user does.
+- **Play tests** for the whole application. They find controls by their accessible names and click them, as a user does.
 
 Each deploy runs the tests with coverage. The deploy publishes the badge above and the [full coverage report](https://eknowles.github.io/coordkit/coverage/). The build fails if coverage falls below these values:
 
 | Lines | Statements | Functions | Branches |
 | ----- | ---------- | --------- | -------- |
-| 93%   | 92%        | 85%       | 84%      |
+| 96%   | 95%        | 93%       | 89%      |
 
 To see the report on your computer, run `just coverage`, then open `coverage/index.html`.
 
@@ -179,7 +178,7 @@ You need [Devbox](https://www.jetify.com/devbox). Devbox installs Bun, just and 
 
 3. Open <http://localhost:5180> in a browser.
 
-The development server also shows the Foldkit DevTools panel. Use it to see the Model and the Message history.
+The development server also shows the Effect UI DevTools. Use them to see the Model and the Message history.
 
 ### Commands
 
@@ -189,7 +188,7 @@ The development server also shows the Foldkit DevTools panel. Use it to see the 
 | `just test`        | Runs the tests with `bun test`.                                                                                                          |
 | `just coverage`    | Runs the tests in Vitest with a coverage report.                                                                                         |
 | `just typecheck`   | Runs the TypeScript compiler without output.                                                                                             |
-| `just lint`        | Runs `bun lint` with the Foldkit rules.                                                                                                  |
+| `just lint`        | Runs `bun lint`.                                                                                                  |
 | `just format`      | Formats the sources with `bun fmt`.                                                                                                      |
 | `just check`       | Checks the format, runs the linter and the type check, and runs the tests with coverage.                                                 |
 | `just build`       | Builds the static site into `dist/`.                                                                                                     |
@@ -206,13 +205,15 @@ Each folder in `src/` holds one kind of code.
 
 | Folder           | Kind                | Contents                                                                                                                                                                                                                                 |
 | ---------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`       | Foldkit program     | The root: Model, Messages, Flags, Subscriptions, `init`, `update`, the URL Command and the root view.                                                                                                                                    |
-| `src/submodels/` | Submodels           | `settings/` for the map settings, `goTo/` for search and "Find my location", and `copy/` for the copy feedback in the readout.                                                                                                           |
+| `src/app/` | Root component | The `App` component: its Model, Messages, `update`, Commands, Subscriptions and view, and the start of the application. |
+| `src/components/` | Stateful components | `copyCell.ts`, a readout cell that copies its reading and shows the result. |
+| `src/settings/` | Part of the root | The saved settings, the changes to them, and their view. |
+| `src/goTo/` | Part of the root | Search and "Find my location". |
 | `src/views/`     | Views without state | `toolbar/` above the map, `readout/` (a table on wide screens and a sheet of cards on phones), and `ui/` (icons, the select control, the overlay switch and grid colour swatches).                                                       |
 | `src/map/`       | Map adapter         | The `<coordkit-map>` custom element, grid overlays, grid labels, the cue marker and range rings. The view sets the element's properties from the Model, so the map always matches the Model, also in DevTools time travel.               |
-| `src/core/`      | Plain TypeScript    | `systems/` (one folder for each coordinate system, the capability interfaces and the registry), `geo/` (ellipsoid constants, shared geometry and the WGS84 geodesic) and `domain/` (Schemas that more than one module uses). No Foldkit. |
+| `src/core/`      | Plain TypeScript    | `systems/` (one folder for each coordinate system, the capability interfaces and the registry), `geo/` (ellipsoid constants, shared geometry and the WGS84 geodesic) and `domain/` (Schemas that more than one module uses). No Effect UI. |
 
-For a description of how the Foldkit parts work together, see [How CoordKit uses Foldkit](docs/foldkit-architecture.md).
+For a description of how the parts work together, see [How CoordKit uses Effect UI](docs/architecture.md).
 
 Each coordinate system can supply three capabilities:
 

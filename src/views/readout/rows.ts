@@ -1,9 +1,10 @@
 import { Option } from 'effect'
-import type { Html, HtmlBuilder } from 'foldkit/html'
+import type { View } from 'effect/ui'
+import { Button } from 'effect/ui/kit'
 
-import { Message } from '@/message'
-import { CursorState, type Model } from '@/model'
-import { Button } from '@foldkit/ui'
+import type { H } from '@/definition'
+import { AppMessage } from '@/message'
+import { type AppModel, CursorState } from '@/model'
 
 import type { LatLon } from '../../core/domain'
 import * as Icon from '../ui/icon'
@@ -17,12 +18,12 @@ export type CellTone = 'Live' | 'Stale' | 'Cue'
 export type ReadoutRow = Readonly<{
   id: 'Cursor' | 'Cue'
   label: string
-  iconView: (h: HtmlBuilder<Message>) => Html
+  iconView: (h: H) => View.Input<AppMessage>
   /** Whether the row applies at all; the cursor row needs a pointer that can hover. */
-  isAvailable: (model: Model) => boolean
-  point: (model: Model) => Option.Option<LatLon.LatLon>
-  tone: (model: Model) => CellTone
-  actionView: (model: Model, h: HtmlBuilder<Message>) => Html
+  isAvailable: (model: AppModel) => boolean
+  point: (model: AppModel) => Option.Option<LatLon.LatLon>
+  tone: (model: AppModel) => CellTone
+  actionView: (h: H, model: AppModel) => View.Input<AppMessage>
 }>
 
 const cursorRow: ReadoutRow = {
@@ -36,29 +37,9 @@ const cursorRow: ReadoutRow = {
       OnMap: ({ point }) => Option.some(point),
       OffMap: ({ point }) => Option.some(point),
     }),
-  tone: model => (CursorState.guards.OnMap(model.cursor) ? 'Live' : 'Stale'),
-  actionView: (_model, h) => h.empty,
+  tone: model => (model.cursor._tag === 'OnMap' ? 'Live' : 'Stale'),
+  actionView: () => undefined,
 }
-
-const clearCueButtonView = (h: HtmlBuilder<Message>): Html =>
-  Button.view(
-    {
-      onClick: Message.ClickedClearCue(),
-      toView: attributes =>
-        h.button(
-          [
-            ...attributes.button,
-            h.AriaLabel('Clear the cue'),
-            h.Title('Clear the cue'),
-            h.Class(
-              'ml-auto min-h-6 min-w-6 rounded px-1 text-faint outline-hidden hover:text-ink focus-visible:ring-2 focus-visible:ring-focus',
-            ),
-          ],
-          ['×'],
-        ),
-    },
-    h,
-  )
 
 const cueRow: ReadoutRow = {
   id: 'Cue',
@@ -67,14 +48,17 @@ const cueRow: ReadoutRow = {
   isAvailable: () => true,
   point: model => model.maybeCue,
   tone: () => 'Cue',
-  actionView: (model, h) =>
-    Option.match(model.maybeCue, {
-      onNone: () => h.empty,
-      onSome: () => clearCueButtonView(h),
-    }),
+  actionView: (h, model) =>
+    Option.isSome(model.maybeCue) &&
+    Button(h, { onPress: AppMessage.ClickedClearCue() })
+      .attrs({ 'aria-label': 'Clear the cue', title: 'Clear the cue' })
+      .class(
+        'ml-auto min-h-6 min-w-6 rounded px-1 text-faint outline-hidden hover:text-ink focus-visible:ring-2 focus-visible:ring-focus',
+      )
+      .children('×'),
 }
 
 export const rows: ReadonlyArray<ReadoutRow> = [cursorRow, cueRow]
 
-export const availableRows = (model: Model): ReadonlyArray<ReadoutRow> =>
+export const availableRows = (model: AppModel): ReadonlyArray<ReadoutRow> =>
   rows.filter(row => row.isAvailable(model))

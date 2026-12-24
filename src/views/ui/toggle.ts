@@ -1,14 +1,14 @@
-import type { Html, HtmlBuilder } from 'foldkit/html'
+import type { View } from 'effect/ui'
+import type { Html } from 'effect/ui/html'
+import { Switch } from 'effect/ui/kit'
 
-import { Switch } from '@foldkit/ui'
-
-export type Config<Message> = Readonly<{
+export type Options<M> = Readonly<{
   id: string
   label: string
   description: string
   isOn: boolean
-  onToggle: Message
-  swatch: Html
+  onToggle: M
+  swatch?: View.Input<M>
 }>
 
 const CHIP_CLASS = [
@@ -25,35 +25,27 @@ const CHIP_CLASS = [
  * An on/off chip for the toolbar, built on Switch: screen readers announce "MGRS, switch, on".
  * The whole chip is the switch button, so the swatch, the label and the padding all toggle it.
  */
-export const view = <Message>(
-  { id, label, description, isOn, onToggle, swatch }: Config<Message>,
-  h: HtmlBuilder<Message>,
-): Html =>
-  Switch.view(
-    {
-      id,
-      isChecked: isOn,
-      onToggle: () => onToggle,
-      hasDescription: true,
-      toView: attributes =>
-        h.span(
-          [h.Class('flex shrink-0')],
-          [
-            h.button(
-              [...attributes.button, h.Title(description), h.Class(CHIP_CLASS)],
-              [
-                swatch,
-                // NOTE: the label carries only Switch's id, not its click handler. Inside the
-                // button, that handler would toggle a second time on each click.
-                h.span([h.Id(Switch.labelId(id))], [label]),
-              ],
-            ),
-            h.span(
-              [...attributes.description, h.Class('sr-only')],
-              [description],
-            ),
-          ],
-        ),
-    },
-    h,
-  )
+export const Toggle = <M>(
+  h: Html.H<M>,
+  { id, label, description, isOn, onToggle, swatch }: Options<M>,
+) =>
+  Switch(h, {
+    props: { checked: isOn },
+    onToggle: () => onToggle,
+    view: parts =>
+      h.span.class('flex shrink-0').children(
+        parts
+          .root(
+            h.button.class(CHIP_CLASS).attrs({
+              id,
+              title: description,
+              'aria-describedby': `${id}-description`,
+            }),
+          )
+          .children(swatch, h.span(label)),
+        h.span
+          .class('sr-only')
+          .attr('id', `${id}-description`)
+          .children(description),
+      ),
+  })

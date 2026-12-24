@@ -1,6 +1,5 @@
 {
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
-  "extends": ["./node_modules/@foldkit/oxlint-plugin/recommended.json"],
   "plugins": ["typescript"],
   "categories": {
     "correctness": "off"
@@ -34,15 +33,17 @@
           {
             "patterns": [
               {
-                "group": ["foldkit", "foldkit/*", "@foldkit/*"],
-                "message": "core/ is plain TypeScript and Effect. Put Foldkit code in app/, submodels/, views/ or map/."
+                "group": ["effect/ui", "effect/ui/*"],
+                "message": "core/ is plain TypeScript and Effect. Put Effect UI code in app/, components/, settings/, goTo/, views/ or map/."
               },
               {
                 "group": [
                   "@/*",
                   "**/app",
                   "**/app/**",
-                  "**/submodels/**",
+                  "**/components/**",
+                  "**/settings/**",
+                  "**/goTo/**",
                   "**/views/**",
                   "**/map",
                   "**/map/**"
@@ -58,7 +59,6 @@
   "ignorePatterns": [
     "dist/",
     "node_modules/",
-    "repos/",
     "**/*.d.ts",
     "vite.config.ts",
     "vitest.config.ts",

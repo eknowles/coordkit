@@ -1,5 +1,5 @@
 import { Option } from 'effect'
-import { modifyFields } from 'foldkit/struct'
+import { UiStruct } from 'effect/ui'
 import { describe, expect, test } from 'vitest'
 
 import * as Mgrs from '../core/systems/mgrs'
@@ -42,7 +42,7 @@ describe('buildOverlayFrame', () => {
 
   test('switches to the on-light colours and a white halo on the Light base map', () => {
     const label = firstLabel(
-      buildOverlayFrame(modifyFields(input, { basemap: () => 'Light' })),
+      buildOverlayFrame(UiStruct.evolve(input, { basemap: () => 'Light' })),
     )
     expect(label['color']).toBe(
       `rgb(${Mgrs.grid.colors.onLight.slice(0, 3).join(', ')})`,
@@ -52,7 +52,7 @@ describe('buildOverlayFrame', () => {
 
   test('draws no rings when rings are off', () => {
     const frame = buildOverlayFrame(
-      modifyFields(input, {
+      UiStruct.evolve(input, {
         maybeCue: () => Option.some({ lat: 51.5, lon: 0 }),
       }),
     )
@@ -62,7 +62,7 @@ describe('buildOverlayFrame', () => {
 
   test('draws ring labels around the cue even with grid labels off', () => {
     const frame = buildOverlayFrame(
-      modifyFields(input, {
+      UiStruct.evolve(input, {
         isGridLabelsVisible: () => false,
         maybeCue: () => Option.some({ lat: 51.5, lon: 0 }),
         isRangeRingsVisible: () => true,
@@ -82,7 +82,7 @@ describe('buildOverlayFrame', () => {
   test('outlines the cue cell only in the grids that are switched on', () => {
     const cueCellCount = (gridToggles: OverlayInput['gridToggles']) => {
       const frame = buildOverlayFrame(
-        modifyFields(input, {
+        UiStruct.evolve(input, {
           gridToggles: () => gridToggles,
           maybeCue: () => Option.some({ lat: 51.5, lon: 0 }),
         }),
@@ -99,7 +99,7 @@ describe('buildOverlayFrame', () => {
 
   test('draws grids under the rings, and the cue cells on top', () => {
     const frame = buildOverlayFrame(
-      modifyFields(input, {
+      UiStruct.evolve(input, {
         maybeCue: () => Option.some({ lat: 51.5, lon: 0 }),
         isRangeRingsVisible: () => true,
         gridToggles: () => ({ ...input.gridToggles, Gars: true }),

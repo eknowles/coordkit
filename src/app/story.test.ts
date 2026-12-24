@@ -1,299 +1,243 @@
-import { HashMap, Option } from 'effect'
-import { Command, given, message, model, story } from 'foldkit/story'
-import { modifyFields } from 'foldkit/struct'
+import { Effect, Option } from 'effect'
+import { Component, UiStruct } from 'effect/ui'
+import { Story } from 'effect/ui/testing'
 import { describe, expect, test } from 'vitest'
 
-import * as CameraRequest from '../map/cameraRequest'
-import * as Copy from '../submodels/copy'
-import * as GoTo from '../submodels/goTo'
-import * as Settings from '../submodels/settings'
-import { london, londonCamera, newYork, readyModel } from '../test/fixture'
-import { ReplaceUrl } from './command'
-import { Message } from './message'
-import { CursorState, MapState } from './model'
-import { update } from './update'
+import { GoToStatus } from '../goTo/model'
+import { CameraTarget } from '../map/cameraRequest'
+import { SettingsChange } from '../settings/change'
+import {
+  london,
+  londonCamera,
+  newYork,
+  readyModel,
+  wideProps,
+} from '../test/fixture'
+import { run } from '../test/run'
+import { AppNoDeps } from './app'
+import { GetCurrentPosition, ReplaceUrl, SaveSettings } from './command'
+import { AppMessage } from './message'
+import { type AppModel, CursorState, MapState } from './model'
 
-const resolveReplaceUrl = Command.resolve(
-  ReplaceUrl,
-  Message.SucceededReplaceUrl(),
-)
+type AppStory = Story.Steps<typeof AppNoDeps>
 
-const gotGoTo = (message: GoTo.Message) => Message.GotGoToMessage({ message })
+/** One story from a given Model. The end of the Scope fails the test if a Command is left pending. */
+const story = (model: AppModel, steps: (story: AppStory) => void) =>
+  run(
+    Effect.map(Story.make(AppNoDeps, wideProps), start =>
+      steps(start.given(model)),
+    ),
+  )
 
 describe('map lifecycle', () => {
-  const loadingModel = modifyFields(readyModel, {
-    mapState: () => MapState.Loading(),
+  const loadingModel = UiStruct.evolve(readyModel, {
+    mapState: MapState.Loading(),
   })
 
-  test('LoadedMap marks the map ready without Commands', () => {
-    story(
-      update,
-      given(loadingModel),
-      message(Message.LoadedMap()),
-      model(({ mapState }) => expect(mapState).toEqual(MapState.Ready())),
-      Command.expectNone(),
-    )
-  })
+  test('LoadedMap marks the map ready without Commands', () =>
+    story(loadingModel, s => {
+      s.send(AppMessage.LoadedMap())
+      expect(s.model.mapState).toEqual(MapState.Ready())
+      expect(s.pending).toEqual([])
+    }))
 
-  test('FailedLoadMap records the reason', () => {
-    story(
-      update,
-      given(loadingModel),
-      message(Message.FailedLoadMap({ reason: 'No WebGL' })),
-      model(({ mapState }) =>
-        expect(mapState).toEqual(MapState.Failed({ reason: 'No WebGL' })),
-      ),
-    )
-  })
+  test('FailedLoadMap records the reason', () =>
+    story(loadingModel, s => {
+      s.send(AppMessage.FailedLoadMap({ reason: 'No WebGL' }))
+      expect(s.model.mapState).toEqual(MapState.Failed({ reason: 'No WebGL' }))
+    }))
 
-  test('MovedMap keeps the camera and writes it to the URL', () => {
-    const moved = { ...londonCamera, zoom: 11, bearing: 15 }
-    story(
-      update,
-      given(readyModel),
-      message(Message.MovedMap({ camera: moved })),
-      model(({ maybeCamera }) =>
-        expect(maybeCamera).toEqual(Option.some(moved)),
-      ),
-      Command.expectExact(
-        ReplaceUrl({
-          maybeCue: Option.none(),
-          maybeCamera: Option.some(moved),
-        }),
-      ),
-      resolveReplaceUrl,
-    )
-  })
-
-  test('a URL that cannot be replaced leaves the Model as it was', () => {
-    story(
-      update,
-      given(readyModel),
-      message(Message.MovedMap({ camera: londonCamera })),
-      Command.resolve(ReplaceUrl, Message.FailedReplaceUrl()),
-      model(nextModel => expect(nextModel).toEqual(readyModel)),
-    )
-  })
+  test('MovedMap keeps the camera and writes it to the URL', () =>
+    story(readyModel, s => {
+      const moved = { ...londonCamera, zoom: 11, bearing: 15 }
+      s.send(AppMessage.MovedMap({ camera: moved }))
+        .expectExact(
+          ReplaceUrl.make({
+            maybeCue: Option.none(),
+            maybeCamera: Option.some(moved),
+          }),
+        )
+        .resolve(ReplaceUrl, Component.noop)
+      expect(s.model.maybeCamera).toEqual(Option.some(moved))
+    }))
 })
 
 describe('cursor', () => {
-  test('MovedCursor tracks the cursor and LeftMap keeps its last position', () => {
-    story(
-      update,
-      given(readyModel),
-      message(Message.MovedCursor({ point: london })),
-      model(({ cursor }) =>
-        expect(cursor).toEqual(CursorState.OnMap({ point: london })),
-      ),
-      message(Message.LeftMap()),
-      model(({ cursor }) =>
-        expect(cursor).toEqual(CursorState.OffMap({ point: london })),
-      ),
-      message(Message.LeftMap()),
-      model(({ cursor }) =>
-        expect(cursor).toEqual(CursorState.OffMap({ point: london })),
-      ),
-    )
-  })
+  test('MovedCursor tracks the cursor and LeftMap keeps its last position', () =>
+    story(readyModel, s => {
+      s.send(AppMessage.MovedCursor({ point: london }))
+      expect(s.model.cursor).toEqual(CursorState.OnMap({ point: london }))
+      s.send(AppMessage.LeftMap())
+      expect(s.model.cursor).toEqual(CursorState.OffMap({ point: london }))
+      s.send(AppMessage.LeftMap())
+      expect(s.model.cursor).toEqual(CursorState.OffMap({ point: london }))
+    }))
 
-  test('LeftMap before any movement stays idle', () => {
-    story(
-      update,
-      given(readyModel),
-      message(Message.LeftMap()),
-      model(({ cursor }) => expect(cursor).toEqual(CursorState.Idle())),
-    )
-  })
+  test('LeftMap before any movement stays idle', () =>
+    story(readyModel, s => {
+      s.send(AppMessage.LeftMap())
+      expect(s.model.cursor).toEqual(CursorState.Idle())
+    }))
 
-  test('MovedCursor wraps the longitude', () => {
-    story(
-      update,
-      given(readyModel),
-      message(Message.MovedCursor({ point: { lat: 10, lon: 190 } })),
-      model(({ cursor }) =>
-        expect(cursor).toEqual(
-          CursorState.OnMap({ point: { lat: 10, lon: -170 } }),
-        ),
-      ),
-    )
-  })
+  test('MovedCursor wraps the longitude', () =>
+    story(readyModel, s => {
+      s.send(AppMessage.MovedCursor({ point: { lat: 10, lon: 190 } }))
+      expect(s.model.cursor).toEqual(
+        CursorState.OnMap({ point: { lat: 10, lon: -170 } }),
+      )
+    }))
 })
 
 describe('cue', () => {
-  test('ClickedMap sets the cue and writes it to the URL with the camera', () => {
-    story(
-      update,
-      given(readyModel),
-      message(Message.ClickedMap({ point: london })),
-      model(({ maybeCue }) => expect(maybeCue).toEqual(Option.some(london))),
-      Command.expectExact(
-        ReplaceUrl({
-          maybeCue: Option.some(london),
-          maybeCamera: Option.some(londonCamera),
-        }),
-      ),
-      resolveReplaceUrl,
-    )
-  })
-
-  test('ClickedMap clears a stale search status', () => {
-    story(
-      update,
-      given(readyModel),
-      message(gotGoTo(GoTo.Message.UpdatedQuery({ value: 'nowhere' }))),
-      message(gotGoTo(GoTo.Message.SubmittedSearch())),
-      model(({ goTo }) =>
-        expect(GoTo.Status.guards.SearchFailed(goTo.status)).toBe(true),
-      ),
-      message(Message.ClickedMap({ point: london })),
-      resolveReplaceUrl,
-      model(({ goTo }) => expect(goTo.status).toEqual(GoTo.Status.Idle())),
-    )
-  })
-
-  test('ClickedClearCue removes the cue from the Model and the URL', () => {
-    story(
-      update,
-      given(modifyFields(readyModel, { maybeCue: () => Option.some(london) })),
-      message(Message.ClickedClearCue()),
-      model(({ maybeCue }) => expect(maybeCue).toEqual(Option.none())),
-      Command.expectExact(
-        ReplaceUrl({
-          maybeCue: Option.none(),
-          maybeCamera: Option.some(londonCamera),
-        }),
-      ),
-      resolveReplaceUrl,
-    )
-  })
-})
-
-describe('go to', () => {
-  test('a point search sets the cue and flies the map there', () => {
-    story(
-      update,
-      given(readyModel),
-      message(gotGoTo(GoTo.Message.UpdatedQuery({ value: '51.5, -0.12' }))),
-      message(gotGoTo(GoTo.Message.SubmittedSearch())),
-      model(({ maybeCue, maybeCameraRequest, goTo }) => {
-        expect(maybeCue).toEqual(Option.some({ lat: 51.5, lon: -0.12 }))
-        expect(maybeCameraRequest).toEqual(
-          Option.some({
-            id: 0,
-            target: CameraRequest.CameraTarget.FlyTo({
-              point: { lat: 51.5, lon: -0.12 },
-            }),
+  test('ClickedMap sets the cue and writes it to the URL with the camera', () =>
+    story(readyModel, s => {
+      s.send(AppMessage.ClickedMap({ point: london }))
+        .expectExact(
+          ReplaceUrl.make({
+            maybeCue: Option.some(london),
+            maybeCamera: Option.some(londonCamera),
           }),
         )
-        expect(goTo.status).toEqual(
-          GoTo.Status.Found({ kind: 'DD', maybeCaution: Option.none() }),
-        )
-      }),
-      resolveReplaceUrl,
-    )
-  })
+        .resolve(ReplaceUrl, Component.noop)
+      expect(s.model.maybeCue).toEqual(Option.some(london))
+    }))
 
-  test('a cell search fits the map to the cell, and each request gets a new id', () => {
-    story(
-      update,
-      given(readyModel),
-      message(gotGoTo(GoTo.Message.UpdatedQuery({ value: '361HN37' }))),
-      message(gotGoTo(GoTo.Message.SubmittedSearch())),
-      resolveReplaceUrl,
-      message(gotGoTo(GoTo.Message.SubmittedSearch())),
-      resolveReplaceUrl,
-      model(({ maybeCameraRequest }) => {
-        const request = Option.getOrThrow(maybeCameraRequest)
-        expect(request.id).toBe(1)
-        expect(CameraRequest.CameraTarget.guards.FitBox(request.target)).toBe(
-          true,
-        )
-      }),
-    )
-  })
+  test('ClickedMap clears a stale search status', () =>
+    story(readyModel, s => {
+      s.send(AppMessage.UpdatedQuery({ value: 'nowhere' }))
+      s.send(AppMessage.SubmittedSearch())
+      expect(s.model.goTo.status._tag).toBe('SearchFailed')
+      s.send(AppMessage.ClickedMap({ point: london })).resolve(
+        ReplaceUrl,
+        Component.noop,
+      )
+      expect(s.model.goTo.status).toEqual(GoToStatus.Idle())
+    }))
 
-  test('find my location sets the cue at the device position', () => {
-    story(
-      update,
-      given(readyModel),
-      message(gotGoTo(GoTo.Message.ClickedFindMyLocation())),
-      Command.resolve(
-        GoTo.GetCurrentPosition,
-        GoTo.Message.SucceededGetCurrentPosition({
-          requestId: 1,
-          point: newYork,
-        }),
-      ),
-      resolveReplaceUrl,
-      model(({ maybeCue, maybeCameraRequest }) => {
-        expect(maybeCue).toEqual(Option.some(newYork))
-        expect(Option.isSome(maybeCameraRequest)).toBe(true)
-      }),
-    )
-  })
+  test('ClickedClearCue removes the cue from the Model and the URL', () =>
+    story(UiStruct.evolve(readyModel, { maybeCue: Option.some(london) }), s => {
+      s.send(AppMessage.ClickedClearCue())
+        .expectExact(
+          ReplaceUrl.make({
+            maybeCue: Option.none(),
+            maybeCamera: Option.some(londonCamera),
+          }),
+        )
+        .resolve(ReplaceUrl, Component.noop)
+      expect(s.model.maybeCue).toEqual(Option.none())
+    }))
 })
 
-describe('child Submodels', () => {
-  test('settings changes reach the settings Submodel and are saved', () => {
-    story(
-      update,
-      given(readyModel),
-      message(
-        Message.GotSettingsMessage({
-          message: Settings.Message.ToggledGridLabels(),
-        }),
-      ),
-      model(({ settings }) =>
-        expect(settings.values.isGridLabelsVisible).toBe(false),
-      ),
-      Command.resolve(
-        Settings.SaveSettings,
-        Settings.Message.SucceededSaveSettings(),
-      ),
-    )
-  })
+describe('search', () => {
+  test('a point search sets the cue and flies the map there', () =>
+    story(readyModel, s => {
+      const point = { lat: 51.5, lon: -0.12 }
+      s.send(AppMessage.UpdatedQuery({ value: '51.5, -0.12' }))
+      s.send(AppMessage.SubmittedSearch()).resolve(ReplaceUrl, Component.noop)
+      expect(s.model.maybeCue).toEqual(Option.some(point))
+      expect(s.model.maybeCameraRequest).toEqual(
+        Option.some({ id: 0, target: CameraTarget.FlyTo({ point }) }),
+      )
+      expect(s.model.goTo.status).toEqual(
+        GoToStatus.Found({ kind: 'DD', maybeCaution: Option.none() }),
+      )
+    }))
 
-  test('copy feedback lives in the copy Submodel', () => {
+  test('a cell search fits the map to the cell, and each request gets a new id', () =>
+    story(readyModel, s => {
+      s.send(AppMessage.UpdatedQuery({ value: '361HN37' }))
+      s.send(AppMessage.SubmittedSearch()).resolve(ReplaceUrl, Component.noop)
+      s.send(AppMessage.SubmittedSearch()).resolve(ReplaceUrl, Component.noop)
+      const request = Option.getOrThrow(s.model.maybeCameraRequest)
+      expect(request.id).toBe(1)
+      expect(request.target._tag).toBe('FitBox')
+    }))
+
+  test('a failed search moves nothing, and typing again clears its status', () =>
+    story(readyModel, s => {
+      s.send(AppMessage.SubmittedSearch())
+      expect(s.pending).toEqual([])
+      expect(s.model.maybeCue).toEqual(Option.none())
+      expect(s.model.goTo.status).toEqual(
+        GoToStatus.SearchFailed({ reason: 'Enter a coordinate' }),
+      )
+      s.send(AppMessage.UpdatedQuery({ value: '51' }))
+      expect(s.model.goTo).toEqual({ query: '51', status: GoToStatus.Idle() })
+    }))
+})
+
+describe('find my location', () => {
+  test('sets the cue at the device position and moves the map there', () =>
+    story(readyModel, s => {
+      s.send(AppMessage.ClickedFindMyLocation())
+      expect(s.model.goTo.status).toEqual(GoToStatus.Locating())
+      s.resolve(
+        GetCurrentPosition,
+        AppMessage.SucceededGetCurrentPosition({ point: newYork }),
+      ).resolve(ReplaceUrl, Component.noop)
+      expect(s.model.goTo.status).toEqual(GoToStatus.Idle())
+      expect(s.model.maybeCue).toEqual(Option.some(newYork))
+      expect(Option.isSome(s.model.maybeCameraRequest)).toBe(true)
+    }))
+
+  test('reports why the location is unavailable', () =>
+    story(readyModel, s => {
+      const reason = 'Location permission denied.'
+      s.send(AppMessage.ClickedFindMyLocation()).resolve(
+        GetCurrentPosition,
+        AppMessage.FailedGetCurrentPosition({ reason }),
+      )
+      expect(s.model.goTo.status).toEqual(GoToStatus.LocateFailed({ reason }))
+      expect(s.model.maybeCue).toEqual(Option.none())
+    }))
+
+  test('a second click while locating does not ask again', () =>
     story(
-      update,
-      given(readyModel),
-      message(
-        Message.GotCopyMessage({
-          message: Copy.Message.ClickedCopy({ cellId: 'Cue-DD', text: '1, 2' }),
+      UiStruct.evolve(readyModel, {
+        goTo: { query: '', status: GoToStatus.Locating() },
+      }),
+      s => {
+        s.send(AppMessage.ClickedFindMyLocation())
+        expect(s.pending).toEqual([])
+      },
+    ))
+
+  test('an answer that arrives after the user typed is ignored', () =>
+    story(readyModel, s => {
+      s.send(AppMessage.ClickedFindMyLocation())
+      s.send(AppMessage.UpdatedQuery({ value: '5' }))
+      const before = s.model
+      s.resolve(
+        GetCurrentPosition,
+        AppMessage.SucceededGetCurrentPosition({ point: newYork }),
+      )
+      expect(s.model).toEqual(before)
+      s.send(AppMessage.FailedGetCurrentPosition({ reason: 'Timed out' }))
+      expect(s.model).toEqual(before)
+    }))
+})
+
+describe('settings', () => {
+  test('a change is applied and saved', () =>
+    story(readyModel, s => {
+      const settings = { ...readyModel.settings, isGridLabelsVisible: false }
+      s.send(
+        AppMessage.ChangedSettings({
+          change: SettingsChange.ToggledGridLabels(),
         }),
-      ),
-      Command.resolve(
-        Copy.CopyText,
-        Copy.Message.SucceededCopyText({ cellId: 'Cue-DD', copyId: 1 }),
-      ),
-      model(({ copy }) =>
-        expect(HashMap.has(copy.feedbackByCellId, 'Cue-DD')).toBe(true),
-      ),
-      Command.resolve(
-        Copy.WaitBeforeHidingCopyFeedback,
-        Copy.Message.CompletedWaitBeforeHidingCopyFeedback({
-          cellId: 'Cue-DD',
-          copyId: 1,
-        }),
-      ),
-      model(({ copy }) =>
-        expect(HashMap.isEmpty(copy.feedbackByCellId)).toBe(true),
-      ),
-    )
-  })
+      )
+        .expectExact(SaveSettings.make({ values: settings }))
+        .resolve(SaveSettings, Component.noop)
+      expect(s.model.settings).toEqual(settings)
+    }))
 })
 
 describe('viewport', () => {
-  test('layout and pointer follow the media queries', () => {
-    story(
-      update,
-      given(readyModel),
-      message(Message.UpdatedLayout({ layout: 'Compact' })),
-      message(Message.UpdatedPointer({ pointer: 'Touch' })),
-      model(({ layout, pointer }) => {
-        expect(layout).toBe('Compact')
-        expect(pointer).toBe('Touch')
-      }),
-    )
-  })
+  test('layout and pointer follow the media queries', () =>
+    story(readyModel, s => {
+      s.send(AppMessage.UpdatedLayout({ layout: 'Compact' }))
+      s.send(AppMessage.UpdatedPointer({ pointer: 'Touch' }))
+      expect(s.model.layout).toBe('Compact')
+      expect(s.model.pointer).toBe('Touch')
+    }))
 })

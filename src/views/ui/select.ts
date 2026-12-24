@@ -1,16 +1,14 @@
 import { Array, Option, pipe } from 'effect'
-import type { Html, HtmlBuilder } from 'foldkit/html'
-
-import { Select } from '@foldkit/ui'
+import type { Html } from 'effect/ui/html'
 
 export type SelectOption<A> = Readonly<{ value: A; label: string }>
 
-export type Config<A, Message> = Readonly<{
+export type Options<A, M> = Readonly<{
   id: string
   label: string
   current: A
   options: Array.NonEmptyReadonlyArray<SelectOption<A>>
-  toMessage: (value: A) => Message
+  onSelect: (value: A) => M
 }>
 
 const decode = <A extends string | number>(
@@ -24,39 +22,25 @@ const decode = <A extends string | number>(
   ).value
 
 /** A select with its label on top, and typed option values; the DOM only ever sees their string form. */
-export const view = <A extends string | number, Message>(
-  { id, label, current, options, toMessage }: Config<A, Message>,
-  h: HtmlBuilder<Message>,
-): Html =>
-  Select.view(
-    {
-      id,
-      value: String(current),
-      onChange: value => toMessage(decode(options, value)),
-      toView: attributes =>
-        h.div(
-          [h.Class('grid gap-1')],
-          [
-            h.label(
-              [
-                ...attributes.label,
-                h.Class('text-[11px] font-medium text-faint'),
-              ],
-              [label],
-            ),
-            h.select(
-              [
-                ...attributes.select,
-                h.Class(
-                  'ck-select w-full rounded-md border border-line bg-surface py-1 pl-2 text-xs text-ink outline-hidden hover:border-faint focus-visible:ring-2 focus-visible:ring-focus [@media(hover:none)]:text-base',
-                ),
-              ],
-              Array.map(options, option =>
-                h.option([h.Value(String(option.value))], [option.label]),
-              ),
-            ),
-          ],
+export const Select = <A extends string | number, M>(
+  h: Html.H<M>,
+  { id, label, current, options, onSelect }: Options<A, M>,
+) =>
+  h.div.class('grid gap-1').children(
+    h.label
+      .class('text-[11px] font-medium text-faint')
+      .attr('for', id)
+      .children(label),
+    h.select
+      .class(
+        'ck-select w-full rounded-md border border-line bg-surface py-1 pl-2 text-xs text-ink outline-hidden hover:border-faint focus-visible:ring-2 focus-visible:ring-focus [@media(hover:none)]:text-base',
+      )
+      .attr('id', id)
+      .value(String(current))
+      .on('change', ({ value }) => onSelect(decode(options, value)))
+      .children(
+        Array.map(options, option =>
+          h.option.attr('value', String(option.value)).children(option.label),
         ),
-    },
-    h,
+      ),
   )

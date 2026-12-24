@@ -1,5 +1,4 @@
 # Settings for `bun test`. Vitest has its own in vitest.config.ts, which `just coverage` uses:
-# keep the environment and the setup file the same in both.
+# keep the environment the same in both.
 [test]
 environment = "happy-dom"
-preload = ["./src/test/setup.ts"]

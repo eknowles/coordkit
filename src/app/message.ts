@@ -1,14 +1,10 @@
 import { Schema } from 'effect'
-import { defineMessageUnion } from 'foldkit/message'
+import { UiSchema } from 'effect/ui'
 
 import { Camera, LatLon, Viewport } from '../core/domain'
-import * as Copy from '../submodels/copy'
-import * as GoTo from '../submodels/goTo'
-import * as Settings from '../submodels/settings'
+import { SettingsChange } from '../settings/change'
 
-// MESSAGE
-
-export const Message = defineMessageUnion({
+export const AppMessage = UiSchema.TaggedEnum({
   LoadedMap: {},
   FailedLoadMap: { reason: Schema.String },
   MovedMap: { camera: Camera.Camera },
@@ -18,10 +14,11 @@ export const Message = defineMessageUnion({
   ClickedClearCue: {},
   UpdatedLayout: { layout: Viewport.Layout },
   UpdatedPointer: { pointer: Viewport.Pointer },
-  SucceededReplaceUrl: {},
-  FailedReplaceUrl: {},
-  GotSettingsMessage: { message: Settings.Message },
-  GotGoToMessage: { message: GoTo.Message },
-  GotCopyMessage: { message: Copy.Message },
+  ChangedSettings: { change: SettingsChange },
+  UpdatedQuery: { value: Schema.String },
+  SubmittedSearch: {},
+  ClickedFindMyLocation: {},
+  SucceededGetCurrentPosition: { point: LatLon.LatLon },
+  FailedGetCurrentPosition: { reason: Schema.String },
 })
-export type Message = typeof Message.Type
+export type AppMessage = typeof AppMessage.Type

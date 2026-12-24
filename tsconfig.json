@@ -20,10 +20,11 @@
       {
         "name": "@effect/language-service",
         "diagnosticSeverity": {
-          "catchToOrElseSucceed": "off"
+          "catchToOrElseSucceed": "off",
+          "experimentalApiUsage": "off"
         }
       }
     ]
   },
-  "include": ["src/**/*", "vite.config.ts", "vitest.config.ts", "vite.effect-ui.config.ts"]
+  "include": ["src/**/*", "vite.config.ts", "vitest.config.ts"]
 }

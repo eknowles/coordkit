@@ -1,33 +1,31 @@
-import { Runtime } from 'foldkit'
+import { Effect, Layer } from 'effect'
+import { BrowserHost } from 'effect/ui/html'
 
 import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
 import './styles.css'
-import { defineMapElement } from '../map'
-import { flags } from './flags'
-import { init } from './init'
-import { Message } from './message'
-import { Flags, Model } from './model'
-import { subscriptions } from './subscription'
-import { update } from './update'
-import { view } from './view'
+import { BrowserKeyValueStore } from '@effect/platform-browser'
+
+import { defineMapElement } from '../map/element'
+import { App } from './app'
+import { readProps } from './startup'
 
 defineMapElement()
 
-const application = Runtime.makeApplication({
-  Model,
-  Flags,
-  init,
-  update,
-  view,
-  subscriptions,
-  container: document.getElementById('root'),
-  devTools: {
-    Message,
-    excludeFromHistory: ['MovedCursor'],
-  },
-})
+const mount = (root: HTMLElement) =>
+  Layer.unwrap(
+    Effect.map(readProps, props => BrowserHost.mount(App, props, root)),
+  )
 
-Runtime.run(application, { flags })
+const root = document.getElementById('root')
+if (root !== null) {
+  mount(root).pipe(
+    // NOTE: the key-value store is marked unstable in Effect 4.
+    // @effect-diagnostics-next-line unstableApiUsage:off
+    Layer.provide(BrowserKeyValueStore.layerLocalStorage),
+    Layer.launch,
+    Effect.runFork,
+  )
+}

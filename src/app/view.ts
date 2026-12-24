@@ -1,43 +1,26 @@
-import type { Document, HtmlBuilder } from 'foldkit/html'
-
-import * as CoordkitMap from '../map'
-import * as Settings from '../submodels/settings'
+import * as MapView from '../map/view'
+import * as Settings from '../settings/view'
 import * as Readout from '../views/readout'
 import * as Toolbar from '../views/toolbar'
-import { Message } from './message'
-import type { Model } from './model'
+import { AppDef } from './definition'
 
-export const view = (model: Model, h: HtmlBuilder<Message>): Document => ({
-  title: 'CoordKit',
-  body: h.div(
-    [h.Class('flex h-dvh w-screen flex-col bg-surface text-ink')],
-    [
-      Toolbar.view(model, h),
-      h.div(
-        [h.Class('flex min-h-0 flex-1')],
-        [
-          h.main(
-            [h.Class('relative min-h-0 min-w-0 flex-1 overflow-hidden')],
-            [
-              CoordkitMap.view(model, h),
-              CoordkitMap.errorView(model, h),
-              model.layout === 'Compact'
-                ? Readout.sheetView(model, h)
-                : h.empty,
-            ],
-          ),
-          model.layout === 'Wide'
-            ? h.submodel({
-                slotId: 'settings-panel',
-                model: model.settings,
-                view: Settings.sidePanelView,
-                toParentMessage: message =>
-                  Message.GotSettingsMessage({ message }),
-              })
-            : h.empty,
-        ],
-      ),
-      model.layout === 'Wide' ? Readout.tableView(model, h) : h.empty,
-    ],
-  ),
-})
+export const view = AppDef.view((h, model) =>
+  h.div
+    .class('flex h-dvh w-screen flex-col bg-surface text-ink')
+    .children(
+      Toolbar.view(h, model),
+      h.div
+        .class('flex min-h-0 flex-1')
+        .children(
+          h.main
+            .class('relative min-h-0 min-w-0 flex-1 overflow-hidden')
+            .children(
+              MapView.view(h, model),
+              MapView.errorView(h, model),
+              model.layout === 'Compact' && Readout.sheetView(h, model),
+            ),
+          model.layout === 'Wide' && Settings.sidePanelView(h, model.settings),
+        ),
+      model.layout === 'Wide' && Readout.tableView(h, model),
+    ),
+)

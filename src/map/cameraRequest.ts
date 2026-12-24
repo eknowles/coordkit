@@ -1,10 +1,10 @@
 import { Schema } from 'effect'
-import { defineTaggedUnion } from 'foldkit/schema'
+import { UiSchema } from 'effect/ui'
 
 import { Box, LatLon } from '../core/domain'
 
 /** Where an animated camera move goes: to a point, or to fit an area. */
-export const CameraTarget = defineTaggedUnion({
+export const CameraTarget = UiSchema.TaggedEnum({
   FlyTo: { point: LatLon.LatLon },
   FitBox: { box: Box.Box },
 })

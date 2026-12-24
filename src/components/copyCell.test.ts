@@ -1,4 +1,3 @@
-// @effect-diagnostics experimentalApiUsage:off
 import { Effect } from 'effect'
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing'
 import { Locator } from 'effect/ui/testing'
@@ -24,7 +23,7 @@ const status = HtmlLocator.role('status')
 const run = <A, E>(effect: Effect.Effect<A, E, never>) =>
   Effect.runPromise(effect)
 
-describe('Effect UI copy cell', () => {
+describe('copy cell', () => {
   test('a successful copy shows "Copied" until the wait ends', () =>
     run(
       Effect.scoped(
