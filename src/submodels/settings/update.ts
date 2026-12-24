@@ -159,6 +159,7 @@ export const SaveSettings = Command.define('SaveSettings', {
       yield* store.set(STORAGE_KEY, encoded)
       return Message.SucceededSaveSettings()
     }).pipe(
+      // @effect-diagnostics-next-line unstableApiUsage:off
       Effect.provide(BrowserKeyValueStore.layerLocalStorage),
       Effect.catch(() => Effect.succeed(Message.FailedSaveSettings())),
     ),
