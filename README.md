@@ -120,8 +120,8 @@ All positions use the [WGS84](https://en.wikipedia.org/wiki/World_Geodetic_Syste
 | <img src="https://effect.website/favicon.png" width="16" alt="" />                 | [Effect](https://effect.website)                                                                                                           | Schemas for the Model and Messages, and the effects in Commands                                 |
 | <img src="https://maplibre.org/favicon.ico" width="16" alt="" />                   | [MapLibre GL JS](https://maplibre.org)                                                                                                     | The map, the globe projection, and the grid lines and labels                                    |
 | <img src="https://vite.dev/logo.svg" width="16" alt="" />                          | [Vite](https://vite.dev)                                                                                                                   | The development server and the build                                                            |
-| <img src="https://bun.sh/logo.svg" width="16" alt="" />                            | [Bun](https://bun.sh)                                                                                                                      | Packages and scripts                                                                            |
-| <img src="https://vitest.dev/logo.svg" width="16" alt="" />                        | [Vitest](https://vitest.dev)                                                                                                               | Unit, story and scene tests, and coverage                                                       |
+| <img src="https://bun.sh/logo.svg" width="16" alt="" />                            | [Bun](https://bun.sh)                                                                                                                      | Packages, scripts, unit tests, linting and formatting                                           |
+| <img src="https://vitest.dev/logo.svg" width="16" alt="" />                        | [Vitest](https://vitest.dev)                                                                                                               | Test API and the coverage report                                                                |
 | <img src="https://tailwindcss.com/favicons/favicon-32x32.png" width="16" alt="" /> | [Tailwind CSS](https://tailwindcss.com)                                                                                                    | Styles                                                                                          |
 | <img src="https://vite-pwa-org.netlify.app/favicon.svg" width="16" alt="" />       | [Vite PWA](https://vite-pwa-org.netlify.app)                                                                                               | The web app manifest and the Workbox service worker                                             |
 | <img src="https://www.jetify.com/favicon.ico" width="16" alt="" />                 | [Devbox](https://www.jetify.com/devbox) and [just](https://just.systems)                                                                   | A repeatable toolchain and the project commands                                                 |
@@ -163,7 +163,7 @@ The tile caches have a size limit: 4000 vector tiles and 2000 satellite tiles. T
 
 ## Get started
 
-You need [Devbox](https://www.jetify.com/devbox). Devbox installs Bun, just and Node.js. You can also use Bun 1.4, just and Node.js 22.22.2 or later without Devbox.
+You need [Devbox](https://www.jetify.com/devbox). Devbox installs Bun, just and Node.js. You can also use Bun 1.4 or later, just and Node.js 22.22.2 or later without Devbox. The install adds Bun 1.5 to `node_modules`, and the `just` commands use that version.
 
 1. Start a Devbox shell. The shell installs the dependencies.
 
@@ -186,11 +186,11 @@ The development server also shows the Foldkit DevTools panel. Use it to see the 
 | Command            | Description                                                                                                                              |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `just dev`         | Starts the Vite development server on port 5180.                                                                                         |
-| `just test`        | Runs the tests.                                                                                                                          |
-| `just coverage`    | Runs the tests with a coverage report.                                                                                                   |
+| `just test`        | Runs the tests with `bun test`.                                                                                                          |
+| `just coverage`    | Runs the tests in Vitest with a coverage report.                                                                                         |
 | `just typecheck`   | Runs the TypeScript compiler without output.                                                                                             |
-| `just lint`        | Runs oxlint with the Foldkit rules.                                                                                                      |
-| `just format`      | Formats the sources with oxfmt.                                                                                                          |
+| `just lint`        | Runs `bun lint` with the Foldkit rules.                                                                                                  |
+| `just format`      | Formats the sources with `bun fmt`.                                                                                                      |
 | `just check`       | Checks the format, runs the linter and the type check, and runs the tests with coverage.                                                 |
 | `just build`       | Builds the static site into `dist/`.                                                                                                     |
 | `just preview`     | Builds the site and serves `dist/` on port 4173. Use it to test the service worker, because the development server does not register it. |
