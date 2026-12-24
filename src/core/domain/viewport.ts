@@ -4,7 +4,7 @@ import { Schema } from 'effect'
 export const Layout = Schema.Literals(['Wide', 'Compact'])
 export type Layout = typeof Layout.Type
 
-/** Touch screens cannot hover, so there is no cursor position to report. */
+/** Touch screens cannot hover, so there the cursor is the centre of the map. */
 export const Pointer = Schema.Literals(['Hover', 'Touch'])
 export type Pointer = typeof Pointer.Type
 

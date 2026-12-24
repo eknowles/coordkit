@@ -119,6 +119,33 @@ describe('readout', () => {
       }),
     ))
 
+  test('gives the range and bearing from the cue, in the units of the profile', () =>
+    play(
+      cueProps,
+      Effect.fnUntraced(function* ({ play, copied }) {
+        const range = role('button', { name: /^Cursor from cue/ })
+        yield* play.expect(role('columnheader', { name: 'From cue' })).toExist()
+        yield* play.expect(range).toBeAbsent()
+        yield* play.fireElement(CoordkitMap, map, 'cursor-moved', {
+          lat: 51.55,
+          lon: -0.05,
+        })
+        yield* play.expect(range).toHaveText(/km · \d{4} mil G/)
+        yield* play.click(role('radio', { name: 'Maritime' }))
+        yield* play.expect(range).toHaveText(/NM · \d{3}\.\d° T/)
+        yield* play.click(range)
+        expect(copied[0]).toMatch(/^\d\.\d\d NM, \d{3}\.\d° T$/)
+      }),
+    ))
+
+  test('has no range and bearing column without a cue', () =>
+    play(
+      wideProps,
+      Effect.fnUntraced(function* ({ play }) {
+        yield* play.expect(text('From cue')).toBeAbsent()
+      }),
+    ))
+
   test('says when the clipboard refuses a copy', () =>
     play(
       cueProps,
@@ -140,7 +167,7 @@ describe('readout', () => {
 })
 
 describe('overlay toggles', () => {
-  test('lists a switch for every registered grid, labels and rings', () =>
+  test('lists a switch for every registered grid, labels, rings and the range line', () =>
     play(
       wideProps,
       Effect.fnUntraced(function* ({ play }) {
@@ -148,6 +175,7 @@ describe('overlay toggles', () => {
           ...grids.map(grid => grid.label),
           'Labels',
           'Rings',
+          'Range line',
         ]) {
           yield* play.expect(role('switch', { name })).toExist()
         }
@@ -187,7 +215,7 @@ describe('settings panel', () => {
           'GARS precision',
           'Map tile zoom',
           'Ring spacing',
-          'Ring unit',
+          'Distance unit',
         ]) {
           yield* play.expect(role('combobox', { name })).toExist()
         }
@@ -268,14 +296,14 @@ describe('settings panel', () => {
         yield* play.change(label('GARS precision'), '15')
         yield* play.change(label('Map tile zoom'), '17')
         yield* play.change(label('Ring spacing'), '10')
-        yield* play.change(label('Ring unit'), 'Kilometres')
+        yield* play.change(label('Distance unit'), 'NauticalMiles')
         expect(saved).toHaveLength(5)
         expect(saved[4]).toMatchObject({
           mgrsPrecision: 5,
           garsPrecision: 15,
           tileZoom: 17,
           ringSpacing: '10',
-          ringUnit: 'Kilometres',
+          ringUnit: 'NauticalMiles',
         })
       }),
     ))
@@ -351,7 +379,7 @@ describe('compact layout', () => {
     Locator.attr('aria-label', 'Coordinate readout'),
   )
 
-  test('shows a sheet of system cards for the cue, without the cursor on touch screens', () =>
+  test('shows a sheet of system cards for the cue and the map centre on touch screens', () =>
     play(
       compactTouchProps,
       Effect.fnUntraced(function* ({ play }) {
@@ -360,7 +388,11 @@ describe('compact layout', () => {
           .expect(role('list', { name: 'Coordinate systems' }))
           .toExist()
         yield* play.expect(cueMgrsCell).toExist()
-        yield* play.expect(text('Cursor')).toBeAbsent()
+        yield* play.fireElement(CoordkitMap, map, 'cursor-moved', newYork)
+        yield* play.expect(text('From cue')).toExist()
+        yield* play
+          .expect(role('button', { name: /^Cursor from cue: 5585\.\d km, / }))
+          .toExist()
         yield* play.expect(role('table')).toBeAbsent()
       }),
     ))

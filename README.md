@@ -22,11 +22,21 @@
 ## What CoordKit does
 
 - **Cursor and cue.** Move the cross-shaped cursor over the map, and every system shows the cursor position. Click the map to set the cue. The cue stays in place, so you can compare the two positions.
+- **Range and bearing.** While a cue is set, a line joins it to the cursor. The line and the **From cue** column give the distance and the bearing, and the column adds the compass point and the back bearing. The back bearing is the bearing from the cursor to the cue. Use the **Range line** button to show or hide the line.
+
+  | Profile  | Distance             | Bearing                                                                                               |
+  | -------- | -------------------- | ----------------------------------------------------------------------------------------------------- |
+  | Land     | Metres or kilometres | From grid north (`G`), in NATO mils (6400 to a circle) and degrees                                    |
+  | Maritime | Nautical miles       | From true north (`T`), in degrees                                                                     |
+  | Air      | Nautical miles       | From true north (`T`), in degrees                                                                     |
+
+  To use a different unit, change **Map settings > Distance unit**. CoordKit does not give magnetic bearings.
+
 - **Copy.** Click a value in the readout to copy it.
-- **Phones.** The readout is a sheet of cards at the bottom of the map. Swipe left and right to see each system. The sheet opens when you set the cue, and closes when you clear it.
+- **Phones.** The readout is a sheet of cards at the bottom of the map. Swipe left and right to see each system. The sheet opens when you set the cue, and closes when you clear it. A cross marks the centre of the map while there is a cue. On a touch screen, that is the cursor. Move the map to measure from the cue.
 - **Grids.** The map can draw UTM zones, the MGRS grid, GARS cells, a latitude and longitude graticule, and a degrees and minutes grid as on a nautical chart. The grid spacing changes with the zoom level. The degrees and minutes grid has minute ticks along the map edges, and outlines the one-minute cell around the cue.
 - **MGRS ticks.** As on a nautical chart, MGRS can show as ticks on the map edges, labelled with their grid digits, and crosses at the grid intersections, in place of full lines.
-- **Profiles.** Choose **Land**, **Maritime** or **Air** in **Map settings > Profile**. These are the three domains in NATO AGeoP-21. A profile turns on the grids for that domain and puts its systems first in the toolbar and the readout. Its grids also draw on top.
+- **Profiles.** Choose **Land**, **Maritime** or **Air** in **Map settings > Profile**. These are the three domains in NATO AGeoP-21. A profile turns on the grids for that domain, sets the distance unit, and puts its systems first in the toolbar and the readout. Its grids also draw on top.
 
   | Profile  | First in the readout    | Grids that it turns on                |
   | -------- | ----------------------- | ------------------------------------- |
@@ -72,6 +82,8 @@ All positions use the [WGS84](https://en.wikipedia.org/wiki/World_Geodetic_Syste
 - **UTM and UPS.** The UTM conversion uses the Krüger series. It agrees with [proj4js](https://github.com/proj4js/proj4js) to the millimetre. The Norway and Svalbard zone exceptions apply.
 - **MGRS.** CoordKit truncates references and does not round them, as NGA TM 8358.1 specifies. The UTM latitude letter is the MGRS latitude band, not a hemisphere letter.
 - **Range rings.** The rings are geodesic circles on WGS84, calculated with [Vincenty's formulae](https://en.wikipedia.org/wiki/Vincenty%27s_formulae). One [nautical mile](https://en.wikipedia.org/wiki/Nautical_mile) is 1852 metres. **Auto** spacing uses a 1, 2, 5 sequence, as a radar range scale does.
+
+- **Range and bearing.** The line is a geodesic on WGS84, so the bearing is the initial bearing. A grid bearing is the true bearing corrected for the UTM or UPS grid convergence where it is measured: at the cue for the bearing, and at the cursor for the back bearing. There is no reading for a point almost opposite the cue on the globe.
 
 ### Accepted search formats
 

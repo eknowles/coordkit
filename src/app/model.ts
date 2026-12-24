@@ -48,6 +48,12 @@ export const AppModel = Schema.Struct({
 })
 export type AppModel = typeof AppModel.Type
 
+/** Where the cursor is, while it is on the map. */
+export const cursorOnMap = ({
+  cursor,
+}: Pick<AppModel, 'cursor'>): Option.Option<LatLon.LatLon> =>
+  cursor._tag === 'OnMap' ? Option.some(cursor.point) : Option.none()
+
 /** A cue in the link (`?p=`) takes any format the search box accepts. */
 const cueFromQuery = (
   maybeQuery: Option.Option<string>,

@@ -357,6 +357,36 @@ describe('<coordkit-map>', () => {
     ])
   })
 
+  test('draws the range line to the cursor without rebuilding the grids', async () => {
+    const { element } = mountElement(element =>
+      element.setMapProperty('cue', Option.some({ lat: 51.5, lon: 0 })),
+    )
+    fake.map.isStyleLoaded = true
+    fake.emit('style.load')
+    await flush()
+    fake.map.setData.mockClear()
+    element.setMapProperty('cursor', Option.some({ lat: 51.6, lon: 0.1 }))
+    await flush()
+    expect(fake.map.setData.mock.calls.map(([id]) => id)).toEqual([
+      'range-line',
+    ])
+    expect(fake.map.setData.mock.lastCall![1].features).toHaveLength(2)
+  })
+
+  test('on a touch screen the cursor is the centre of the map, not the last tap', async () => {
+    const { element, events } = mountElement()
+    element.setMapProperty('pointer', 'Touch')
+    await flush()
+    fake.state.center = { lat: 51.5, lng: -0.1 }
+    fake.emit('move')
+    fake.emit('mousemove', { lngLat: { lat: 1, lng: 1 } })
+    fake.emit('mouseout')
+    expect(events.slice(1)).toEqual([
+      { name: 'cursor-moved', detail: { lat: 20, lon: 0 } },
+      { name: 'cursor-moved', detail: { lat: 51.5, lon: -0.1 } },
+    ])
+  })
+
   test('reports an error before the first load as a failure, and ignores later ones', () => {
     const { events } = mountElement()
     fake.emit('error', { error: new Error('Style not found') })

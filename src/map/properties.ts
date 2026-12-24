@@ -6,6 +6,7 @@ import {
   LatLon,
   MapStyle,
   RangeRings,
+  Viewport,
 } from '../core/domain'
 import { GarsPrecision } from '../core/systems/gars'
 import { MgrsPrecision } from '../core/systems/mgrs'
@@ -24,6 +25,11 @@ export const mapPropertyFields = {
   gridToggles: GridToggles.GridToggles,
   isGridLabelsVisible: Schema.Boolean,
   cue: Schema.Option(LatLon.LatLon),
+  /** The far end of the range line. */
+  cursor: Schema.Option(LatLon.LatLon),
+  /** Touch screens cannot hover, so there the cursor is the centre of the map. */
+  pointer: Viewport.Pointer,
+  isRangeLineVisible: Schema.Boolean,
   mgrsPrecision: MgrsPrecision,
   garsPrecision: GarsPrecision,
   tileZoom: TileZoom,
@@ -60,6 +66,9 @@ export const initialMapProperties: MapProperties = {
   gridToggles: {},
   isGridLabelsVisible: true,
   cue: Option.none(),
+  cursor: Option.none(),
+  pointer: 'Hover',
+  isRangeLineVisible: true,
   mgrsPrecision: 0,
   garsPrecision: 30,
   tileZoom: 12,

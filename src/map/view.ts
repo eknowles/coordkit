@@ -1,9 +1,11 @@
+import { Option } from 'effect'
 import { Html } from 'effect/ui/html'
 
 import type { H } from '@/definition'
 import { AppMessage } from '@/message'
-import type { AppModel } from '@/model'
+import { type AppModel, cursorOnMap } from '@/model'
 
+import * as Icon from '../views/ui/icon'
 import { MAP_TAG } from './element'
 import { mapEventFields, mapPropertyFields } from './properties'
 
@@ -29,6 +31,9 @@ export const view = (h: H, { settings, ...model }: AppModel) =>
     .gridToggles(settings.grids)
     .isGridLabelsVisible(settings.isGridLabelsVisible)
     .cue(model.maybeCue)
+    .cursor(cursorOnMap(model))
+    .pointer(model.pointer)
+    .isRangeLineVisible(settings.isRangeLineVisible)
     .mgrsPrecision(settings.mgrsPrecision)
     .garsPrecision(settings.garsPrecision)
     .tileZoom(settings.tileZoom)
@@ -43,6 +48,17 @@ export const view = (h: H, { settings, ...model }: AppModel) =>
     .on('cursor-moved', point => AppMessage.MovedCursor({ point }))
     .on('cursor-left', () => AppMessage.LeftMap())
     .on('map-clicked', point => AppMessage.ClickedMap({ point }))
+
+/** Touch screens measure from the cue to the centre of the map, so mark the centre while there is a cue. */
+export const crosshairView = (h: H, { pointer, maybeCue }: AppModel) =>
+  pointer === 'Touch' &&
+  Option.isSome(maybeCue) &&
+  h.div
+    .attr('aria-hidden', 'true')
+    .class(
+      'pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]',
+    )
+    .children(Icon.cross(h))
 
 /** Shown over the map when MapLibre cannot start, for example without WebGL. */
 export const errorView = (h: H, { mapState }: AppModel) =>

@@ -15,5 +15,6 @@ export const RingSpacing = Schema.Literals([
 ])
 export type RingSpacing = typeof RingSpacing.Type
 
+/** The unit of every distance on the map: the rings, and the range from the cue to the cursor. */
 export const RingUnit = Schema.Literals(['NauticalMiles', 'Kilometres'])
 export type RingUnit = typeof RingUnit.Type

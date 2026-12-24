@@ -1,6 +1,6 @@
 /**
- * Geodesic direct problem on WGS84 (Vincenty, 1975): the point at a distance and
- * initial bearing from a start point. Accurate to well under a millimetre.
+ * Geodesics on WGS84 (Vincenty, 1975), accurate to well under a millimetre. The direct problem
+ * gives the point at a distance and initial bearing; the inverse gives both between two points.
  */
 import { DEG, type LatLon, RAD, WGS84, b, wrapLon } from './ellipsoid'
 
@@ -76,4 +76,90 @@ export function destination(
           (cos2SigmaM + C * cosSigma * (-1 + 2 * cos2SigmaM * cos2SigmaM)))
 
   return { lat: lat2 * RAD, lon: wrapLon(start.lon + L * RAD) }
+}
+
+export interface Inverse {
+  /** Metres along the geodesic. */
+  distance: number
+  /** Degrees from true north at the start, [0, 360). 0 when the points coincide. */
+  bearing: number
+  /** Degrees from true north at the end, looking back to the start, [0, 360). */
+  backBearing: number
+}
+
+const wrapBearing = (degrees: number): number => ((degrees % 360) + 360) % 360
+
+/**
+ * Distance and bearings between two points. Null when the points are almost opposite each other
+ * on the globe, where the iteration does not converge and the bearing is close to arbitrary.
+ */
+export function inverse(start: LatLon, end: LatLon): Inverse | null {
+  const L = wrapLon(end.lon - start.lon) * DEG
+  const U1 = Math.atan((1 - f) * Math.tan(start.lat * DEG))
+  const U2 = Math.atan((1 - f) * Math.tan(end.lat * DEG))
+  const sinU1 = Math.sin(U1)
+  const cosU1 = Math.cos(U1)
+  const sinU2 = Math.sin(U2)
+  const cosU2 = Math.cos(U2)
+
+  let lambda = L
+  for (let i = 0; i < 200; i++) {
+    const sinLambda = Math.sin(lambda)
+    const cosLambda = Math.cos(lambda)
+    const y = cosU2 * sinLambda
+    const x = cosU1 * sinU2 - sinU1 * cosU2 * cosLambda
+    const sinSigma = Math.hypot(y, x)
+    if (sinSigma === 0) {
+      // NOTE: a zero sine is the same point, or the exactly opposite one.
+      return sinU1 * sinU2 + cosU1 * cosU2 * cosLambda > 0
+        ? { distance: 0, bearing: 0, backBearing: 0 }
+        : null
+    }
+    const cosSigma = sinU1 * sinU2 + cosU1 * cosU2 * cosLambda
+    const sigma = Math.atan2(sinSigma, cosSigma)
+    const sinAlpha = (cosU1 * cosU2 * sinLambda) / sinSigma
+    const cosSqAlpha = 1 - sinAlpha * sinAlpha
+    // NOTE: along the equator cosSqAlpha is 0, and the term it divides drops out.
+    const cos2SigmaM =
+      cosSqAlpha < 1e-15 ? 0 : cosSigma - (2 * sinU1 * sinU2) / cosSqAlpha
+    const C = (f / 16) * cosSqAlpha * (4 + f * (4 - 3 * cosSqAlpha))
+    const next =
+      L +
+      (1 - C) *
+        f *
+        sinAlpha *
+        (sigma +
+          C *
+            sinSigma *
+            (cos2SigmaM + C * cosSigma * (-1 + 2 * cos2SigmaM * cos2SigmaM)))
+    if (Math.abs(next) > Math.PI) return null
+    const converged = Math.abs(next - lambda) < 1e-12
+    lambda = next
+    if (!converged) continue
+
+    const uSq = (cosSqAlpha * (a * a - b * b)) / (b * b)
+    const A =
+      1 + (uSq / 16384) * (4096 + uSq * (-768 + uSq * (320 - 175 * uSq)))
+    const B = (uSq / 1024) * (256 + uSq * (-128 + uSq * (74 - 47 * uSq)))
+    const deltaSigma =
+      B *
+      sinSigma *
+      (cos2SigmaM +
+        (B / 4) *
+          (cosSigma * (-1 + 2 * cos2SigmaM * cos2SigmaM) -
+            (B / 6) *
+              cos2SigmaM *
+              (-3 + 4 * sinSigma * sinSigma) *
+              (-3 + 4 * cos2SigmaM * cos2SigmaM)))
+    const back = Math.atan2(
+      cosU1 * sinLambda,
+      -sinU1 * cosU2 + cosU1 * sinU2 * cosLambda,
+    )
+    return {
+      distance: b * A * (sigma - deltaSigma),
+      bearing: wrapBearing(Math.atan2(y, x) * RAD),
+      backBearing: wrapBearing(back * RAD + 180),
+    }
+  }
+  return null
 }

@@ -96,6 +96,29 @@ export function centralMeridian(zone: number): number {
   return (zone - 1) * 6 - 180 + 3
 }
 
+/**
+ * Grid convergence in degrees: the angle from true north to grid north, clockwise positive. A
+ * grid bearing is the true bearing minus this. UTM where it applies, UPS near the poles.
+ */
+export function gridConvergence({ lat, lon }: LatLon): number {
+  if (lat > 84) return wrapLon(lon)
+  if (lat < -80) return -wrapLon(lon)
+  const lam = wrapLon(lon - centralMeridian(utmZone(lat, lon))) * DEG
+  const sinPhi = Math.sin(lat * DEG)
+  const t = Math.sinh(Math.atanh(sinPhi) - e * Math.atanh(e * sinPhi))
+  const xiP = Math.atan2(t, Math.cos(lam))
+  const etaP = Math.atanh(Math.sin(lam) / Math.sqrt(1 + t * t))
+  let p = 1
+  let q = 0
+  for (let j = 1; j <= 4; j++) {
+    const a = 2 * j * alpha[j - 1]!
+    p += a * Math.cos(2 * j * xiP) * Math.cosh(2 * j * etaP)
+    q += a * Math.sin(2 * j * xiP) * Math.sinh(2 * j * etaP)
+  }
+  const sphere = Math.atan2(t * Math.sin(lam), Math.hypot(1, t) * Math.cos(lam))
+  return (sphere + Math.atan2(q, p)) * RAD
+}
+
 /** Project to UTM. `forceZone` projects into a neighbouring zone. */
 export function toUtm({ lat, lon }: LatLon, forceZone?: number): Utm {
   if (lat < -80 || lat > 84)

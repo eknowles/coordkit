@@ -3,7 +3,7 @@ import { Effect, Schema } from 'effect'
 import { GridToggles, MapStyle, RangeRings } from '../core/domain'
 import { GarsPrecision } from '../core/systems/gars'
 import { MgrsPrecision } from '../core/systems/mgrs'
-import { DEFAULT_PROFILE, ProfileId } from '../core/systems/profiles'
+import { DEFAULT_PROFILE, ProfileId, profiles } from '../core/systems/profiles'
 import { defaultGridToggles } from '../core/systems/registry'
 import { TileZoom } from '../core/systems/tile'
 
@@ -28,6 +28,10 @@ export const Values = Schema.Struct({
   isRangeRingsVisible: Schema.Boolean,
   ringSpacing: RangeRings.RingSpacing,
   ringUnit: RangeRings.RingUnit,
+  /** Settings saved before the range line existed decode with it on. */
+  isRangeLineVisible: Schema.Boolean.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(true)),
+  ),
   /** Whether the settings strip under the toolbar is open on compact screens. Wide screens always show the panel. */
   isPanelOpen: Schema.Boolean.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed(true)),
@@ -46,7 +50,8 @@ export const defaultValues: Values = {
   tileZoom: DEFAULT_TILE_ZOOM,
   isRangeRingsVisible: true,
   ringSpacing: 'Auto',
-  ringUnit: 'NauticalMiles',
+  ringUnit: profiles[DEFAULT_PROFILE].distanceUnit,
+  isRangeLineVisible: true,
   isPanelOpen: true,
 }
 
