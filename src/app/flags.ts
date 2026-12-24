@@ -17,7 +17,11 @@ const loadSettings = Effect.gen(function* () {
     Option.fromNullishOr(yield* store.get(Settings.STORAGE_KEY)),
   )
   return yield* Schema.decodeEffect(Settings.ValuesJsonString)(json)
-}).pipe(Effect.option, Effect.provide(BrowserKeyValueStore.layerLocalStorage))
+}).pipe(
+  Effect.option,
+  // @effect-diagnostics-next-line unstableApiUsage:off
+  Effect.provide(BrowserKeyValueStore.layerLocalStorage),
+)
 
 const matches = (query: string) =>
   Effect.sync(() => window.matchMedia(query).matches)
