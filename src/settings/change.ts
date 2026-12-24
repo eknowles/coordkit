@@ -4,7 +4,7 @@ import { UiSchema, UiStruct } from 'effect/ui'
 import { GridToggles, MapStyle, RangeRings } from '../core/domain'
 import { GarsPrecision } from '../core/systems/gars'
 import { MgrsPrecision } from '../core/systems/mgrs'
-import { ProfileId, gridTogglesFor } from '../core/systems/profiles'
+import { ProfileId, gridTogglesFor, profiles } from '../core/systems/profiles'
 import { TileZoom } from '../core/systems/tile'
 import type { Values } from './values'
 
@@ -13,6 +13,7 @@ export const SettingsChange = UiSchema.TaggedEnum({
   ToggledGrid: { gridId: Schema.String },
   ToggledGridLabels: {},
   ToggledRangeRings: {},
+  ToggledRangeLine: {},
   PickedProfile: { profile: ProfileId },
   PickedBasemap: { basemap: MapStyle.Basemap },
   PickedProjection: { projection: MapStyle.Projection },
@@ -33,9 +34,15 @@ export const applyChange = (values: Values, change: SettingsChange): Values =>
       UiStruct.evolve(values, { isGridLabelsVisible: Boolean.not }),
     ToggledRangeRings: () =>
       UiStruct.evolve(values, { isRangeRingsVisible: Boolean.not }),
-    /** Choosing a profile also sets every grid toggle to that profile's grids. */
+    ToggledRangeLine: () =>
+      UiStruct.evolve(values, { isRangeLineVisible: Boolean.not }),
+    /** Choosing a profile also sets every grid toggle to that profile's grids, and its distance unit. */
     PickedProfile: ({ profile }) =>
-      UiStruct.evolve(values, { profile, grids: gridTogglesFor(profile) }),
+      UiStruct.evolve(values, {
+        profile,
+        grids: gridTogglesFor(profile),
+        ringUnit: profiles[profile].distanceUnit,
+      }),
     PickedBasemap: ({ basemap }) => UiStruct.evolve(values, { basemap }),
     PickedProjection: ({ projection }) =>
       UiStruct.evolve(values, { projection }),

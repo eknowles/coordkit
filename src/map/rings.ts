@@ -54,7 +54,7 @@ export const ringStep = (
 ): number => (spacing === 'Auto' ? autoStep(bounds, unit) : Number(spacing))
 
 /** Keep longitudes continuous around the cue so a ring that crosses the antimeridian does not jump. */
-const unwrapAround = (centre: number, lon: number): number => {
+export const unwrapAround = (centre: number, lon: number): number => {
   const delta = ((((lon - centre) % 360) + 540) % 360) - 180
   return centre + delta
 }

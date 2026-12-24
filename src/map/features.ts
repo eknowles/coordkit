@@ -1,8 +1,13 @@
 import type { GridLabel, Position, RGBA } from '../core/geo/geometry'
 import type { MapTone } from '../core/systems/types'
 
-/** The order lines draw in, bottom first: grids, then range rings, then the cue's cells. */
-export const LineRank = { Grid: 0, Rings: 100, CueCells: 200 } as const
+/** The order lines draw in, bottom first: grids, then range rings, then the cue's cells. The range line has its own layer above them. */
+export const LineRank = {
+  Grid: 0,
+  Rings: 100,
+  CueCells: 200,
+  RangeLine: 300,
+} as const
 
 /** A halo in the base map's own background colour keeps labels readable over lines and features. */
 export const labelHalo: Record<MapTone, string> = {

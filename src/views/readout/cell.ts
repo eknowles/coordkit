@@ -8,7 +8,7 @@ import type { SystemOptions } from '../../core/systems/types'
 import type { ReadoutColumn } from './columns'
 import type { CellTone, ReadoutRow } from './rows'
 
-const toneClass: Record<CellTone, string> = {
+export const toneClass: Record<CellTone, string> = {
   Live: 'text-ink',
   Stale: 'text-muted',
   Cue: 'text-cue',
@@ -20,6 +20,12 @@ const systemOptions = ({ settings }: AppModel): SystemOptions => ({
   tileZoom: settings.tileZoom,
 })
 
+/** Two lines with no reading, as tall as a cell that has one. */
+export const emptyView = (h: H) =>
+  h.span
+    .class('block px-3 py-1 leading-5 text-faint')
+    .children(h.span.attr('aria-hidden', 'true').children('—'), h.br, ' ')
+
 /** The reading for one row in one system. Click to copy. */
 export const view = (
   h: H,
@@ -28,10 +34,7 @@ export const view = (
   model: AppModel,
 ) =>
   Option.match(row.point(model), {
-    onNone: () =>
-      h.span
-        .class('block px-3 py-1 leading-5 text-faint')
-        .children(h.span.attr('aria-hidden', 'true').children('—'), h.br, ' '),
+    onNone: () => emptyView(h),
     onSome: point => {
       const reading = formatter.format(point, systemOptions(model))
       return CopyCell(h, {

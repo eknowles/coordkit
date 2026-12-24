@@ -9,18 +9,20 @@ const applyAll = (...changes: ReadonlyArray<SettingsChange>): Values =>
   Array.reduce(changes, defaultValues, applyChange)
 
 describe('settings', () => {
-  test('toggling a grid, labels and rings changes only those', () => {
+  test('toggling a grid, labels, rings and the range line changes only those', () => {
     expect(
       applyAll(
         SettingsChange.ToggledGrid({ gridId: 'Gars' }),
         SettingsChange.ToggledGridLabels(),
         SettingsChange.ToggledRangeRings(),
+        SettingsChange.ToggledRangeLine(),
       ),
     ).toEqual({
       ...defaultValues,
       grids: { ...defaultValues.grids, Gars: true },
       isGridLabelsVisible: false,
       isRangeRingsVisible: false,
+      isRangeLineVisible: false,
     })
   })
 
@@ -37,7 +39,7 @@ describe('settings', () => {
         SettingsChange.SelectedGarsPrecision({ precision: 5 }),
         SettingsChange.SelectedTileZoom({ zoom: 17 }),
         SettingsChange.SelectedRingSpacing({ spacing: '10' }),
-        SettingsChange.SelectedRingUnit({ unit: 'Kilometres' }),
+        SettingsChange.SelectedRingUnit({ unit: 'NauticalMiles' }),
       ),
     ).toEqual({
       ...defaultValues,
@@ -45,7 +47,7 @@ describe('settings', () => {
       garsPrecision: 5,
       tileZoom: 17,
       ringSpacing: '10',
-      ringUnit: 'Kilometres',
+      ringUnit: 'NauticalMiles',
     })
   })
 
@@ -58,7 +60,7 @@ describe('settings', () => {
     ).toEqual({ ...defaultValues, basemap: 'Dark', projection: 'Globe' })
   })
 
-  test('choosing a profile sets every grid toggle to that profile', () => {
+  test('choosing a profile sets its grid toggles and distance unit', () => {
     expect(
       applyAll(
         SettingsChange.ToggledGrid({ gridId: 'Gars' }),
@@ -68,6 +70,7 @@ describe('settings', () => {
       ...defaultValues,
       profile: 'Maritime',
       grids: gridTogglesFor('Maritime'),
+      ringUnit: 'NauticalMiles',
     })
   })
 
@@ -78,6 +81,15 @@ describe('settings', () => {
     )
     expect(decoded.tileZoom).toBe(12)
     expect(decoded.garsPrecision).toBe(15)
+  })
+
+  test('settings saved before the range line existed load with it on', () => {
+    const { isRangeLineVisible: _isRangeLineVisible, ...olderValues } =
+      defaultValues
+    const decoded = Schema.decodeSync(ValuesJsonString)(
+      JSON.stringify(olderValues),
+    )
+    expect(decoded.isRangeLineVisible).toBe(true)
   })
 
   test('settings saved before profiles existed load with the Land profile', () => {

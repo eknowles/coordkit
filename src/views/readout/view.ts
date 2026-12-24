@@ -7,6 +7,7 @@ import type { AppModel } from '@/model'
 import { DATUM_LABEL } from '../../core/geo/ellipsoid'
 import * as Cell from './cell'
 import { type ReadoutColumn, columnsFor } from './columns'
+import * as FromCue from './fromCue'
 import { positionLabelView, systemLabelView } from './header'
 import { type ReadoutRow, availableRows } from './rows'
 
@@ -33,6 +34,15 @@ const headRowView = (
       .attr('scope', 'col')
       .class(stickyLeft, 'w-28 px-3 pb-1 pt-2 text-left')
       .children(h.span.class('sr-only').children('Position. '), datumView(h)),
+    FromCue.isShown(model) &&
+      h.th
+        .key(FromCue.KEY)
+        .attr('scope', 'col')
+        .class(
+          'min-w-64 border-l border-line px-3 pb-1 pt-2 text-left',
+          headingText,
+        )
+        .children(FromCue.LABEL),
     Array.map(columns, column =>
       h.th
         .key(column.formatter.id)
@@ -61,6 +71,11 @@ const bodyRowView = (
         'px-3 text-left font-sans text-xs font-medium',
       )
       .children(positionLabelView(h, row, model)),
+    FromCue.isShown(model) &&
+      h.td
+        .key(FromCue.KEY)
+        .class('p-0 border-l border-line', divider)
+        .children(FromCue.view(h, row, model)),
     Array.map(columns, column =>
       h.td
         .key(column.formatter.id)
@@ -124,6 +139,27 @@ const cardView = (
       ),
     )
 
+/** The range and bearing card comes first, and is wider than the others. */
+const fromCueCardView = (
+  h: H,
+  rows: ReadonlyArray<ReadoutRow>,
+  model: AppModel,
+) =>
+  h.li
+    .key(FromCue.KEY)
+    .class(
+      'w-64 shrink-0 snap-start overflow-hidden rounded-lg border border-line bg-surface',
+    )
+    .children(
+      h.div.class('px-3 pb-0.5 pt-2', headingText).children(FromCue.LABEL),
+      Array.map(rows, row =>
+        h.div
+          .key(row.id)
+          .class('pb-1 font-mono text-xs')
+          .children(FromCue.view(h, row, model)),
+      ),
+    )
+
 /** Compact screens get a sheet over the map, one card per system, which slides up while there is a position to show. */
 export const sheetView = (h: H, model: AppModel) => {
   const rows = availableRows(model)
@@ -159,6 +195,7 @@ export const sheetView = (h: H, model: AppModel) => {
           'flex snap-x snap-mandatory scroll-px-3 gap-2 overflow-x-auto px-3 pb-3 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         )
         .children(
+          FromCue.isShown(model) && fromCueCardView(h, rows, model),
           Array.map(columnsFor(model.settings.profile), column =>
             cardView(h, column, rows, model),
           ),

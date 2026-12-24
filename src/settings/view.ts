@@ -31,7 +31,16 @@ const ringsSwatch = (h: H, isOn: boolean) =>
     )
     .attr('aria-hidden', 'true')
 
-/** The overlay switches shown in the toolbar: each grid, its labels, and the range rings. */
+const rangeLineSwatch = (h: H, isOn: boolean) =>
+  h.span
+    .class(
+      clsx('inline-block h-0.5 w-3 shrink-0 rounded-full bg-cue', {
+        'opacity-30': !isOn,
+      }),
+    )
+    .attr('aria-hidden', 'true')
+
+/** The overlay switches shown in the toolbar: each grid, its labels, the range rings and the range line. */
 export const togglesView = (h: H, values: Values) =>
   h.div
     .attrs({ role: 'group', 'aria-label': 'Overlays' })
@@ -73,6 +82,15 @@ export const togglesView = (h: H, values: Values) =>
         isOn: values.isRangeRingsVisible,
         onToggle: changed(SettingsChange.ToggledRangeRings()),
         swatch: ringsSwatch(h, values.isRangeRingsVisible),
+      }),
+      Toggle(h, {
+        id: 'range-line',
+        label: 'Range line',
+        description:
+          'A line from the cue to the cursor, with range and bearing',
+        isOn: values.isRangeLineVisible,
+        onToggle: changed(SettingsChange.ToggledRangeLine()),
+        swatch: rangeLineSwatch(h, values.isRangeLineVisible),
       }),
     )
 
@@ -279,7 +297,7 @@ const fieldsView = (h: H, values: Values) => [
   }),
   Select(h, {
     id: 'ring-unit',
-    label: 'Ring unit',
+    label: 'Distance unit',
     current: values.ringUnit,
     options: ringUnitOptions,
     onSelect: unit => changed(SettingsChange.SelectedRingUnit({ unit })),

@@ -15,12 +15,14 @@ describe('overlay layers', () => {
     const { fake, map, sources } = makeFakeMap()
     setOverlay(map, frame)
     setOverlay(map, frame)
-    expect(fake.addSource).toHaveBeenCalledTimes(3)
+    expect(fake.addSource).toHaveBeenCalledTimes(4)
     expect(fake.addLayer.mock.calls.map(([layer]) => layer.id)).toEqual([
       'overlay-lines',
+      'range-line',
       'overlay-cue-ring',
       'overlay-cue-centre',
       'grid-labels',
+      'range-line-label',
     ])
     for (const id of ['overlay-lines', 'overlay-cue', 'grid-labels']) {
       expect(sources.get(id)!.setData).toHaveBeenCalledTimes(2)

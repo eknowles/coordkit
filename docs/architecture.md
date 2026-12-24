@@ -339,6 +339,16 @@ different from the last values it applied.
 Do not add a Command that sends state into the map. Add an element property.
 If a Command moves the map, DevTools time travel cannot show the correct map.
 
+### Cursor and range line
+
+The `cursor` property is the far end of the range line, which starts at the cue.
+It changes on each mouse movement. The element then redraws only the range line,
+because the grids are slow to build.
+
+A touch screen cannot hover. If the `pointer` property is `Touch`, the element
+sends `cursor-moved` with the centre of the map each time the map moves, and it
+ignores mouse events. While there is a cue, `crosshairView` marks the centre.
+
 ### Camera and camera request
 
 The Model holds two values for the camera. They have different jobs.

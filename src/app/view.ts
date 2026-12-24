@@ -16,6 +16,7 @@ export const view = AppDef.view((h, model) =>
             .class('relative min-h-0 min-w-0 flex-1 overflow-hidden')
             .children(
               MapView.view(h, model),
+              MapView.crosshairView(h, model),
               MapView.errorView(h, model),
               model.layout === 'Compact' && Readout.sheetView(h, model),
             ),

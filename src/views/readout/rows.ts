@@ -19,7 +19,7 @@ export type ReadoutRow = Readonly<{
   id: 'Cursor' | 'Cue'
   label: string
   iconView: (h: H) => View.Input<AppMessage>
-  /** Whether the row applies at all; the cursor row needs a pointer that can hover. */
+  /** Whether the row applies at all; a touch screen's cursor only measures from the cue. */
   isAvailable: (model: AppModel) => boolean
   point: (model: AppModel) => Option.Option<LatLon.LatLon>
   tone: (model: AppModel) => CellTone
@@ -30,7 +30,8 @@ const cursorRow: ReadoutRow = {
   id: 'Cursor',
   label: 'Cursor',
   iconView: Icon.cross,
-  isAvailable: model => model.pointer === 'Hover',
+  isAvailable: model =>
+    model.pointer === 'Hover' || Option.isSome(model.maybeCue),
   point: model =>
     CursorState.match(model.cursor, {
       Idle: () => Option.none(),

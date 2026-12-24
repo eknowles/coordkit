@@ -5,6 +5,8 @@
  */
 import { Array, Record, Schema, pipe } from 'effect'
 
+import type { RangeRings } from '../domain'
+import type { BearingStyle } from './rangeBearing'
 import { formatters, grids } from './registry'
 import type { Formatter, Grid } from './types'
 
@@ -22,6 +24,10 @@ export interface Profile {
   readonly leadingGridIds: ReadonlyArray<string>
   /** The grids that are on when the profile is chosen; every other grid is off. */
   readonly enabledGridIds: ReadonlyArray<string>
+  /** The distance unit that is set when the profile is chosen. */
+  readonly distanceUnit: RangeRings.RingUnit
+  /** How the bearing from the cue is given. */
+  readonly bearingStyle: BearingStyle
 }
 
 export const profiles: Record<ProfileId, Profile> = {
@@ -32,6 +38,8 @@ export const profiles: Record<ProfileId, Profile> = {
     leadingFormatterIds: ['MGRS', 'UTM'],
     leadingGridIds: ['Mgrs', 'Gzd'],
     enabledGridIds: ['Graticule', 'Gzd', 'Mgrs'],
+    distanceUnit: 'Kilometres',
+    bearingStyle: 'GridMils',
   },
   // AGeoP-21 B.6.6: nautical charts carry the military grid as edge ticks, not lines.
   Maritime: {
@@ -41,6 +49,8 @@ export const profiles: Record<ProfileId, Profile> = {
     leadingFormatterIds: ['DDM', 'GARS', 'MGRS'],
     leadingGridIds: ['Ddm', 'Gars', 'MgrsTicks'],
     enabledGridIds: ['Ddm', 'Gars', 'MgrsTicks'],
+    distanceUnit: 'NauticalMiles',
+    bearingStyle: 'TrueDegrees',
   },
   // AGeoP-21 B.7.2: GEOREF on aeronautical charts, GARS for deconfliction.
   Air: {
@@ -49,6 +59,8 @@ export const profiles: Record<ProfileId, Profile> = {
     leadingFormatterIds: ['GEOREF', 'GARS', 'MGRS', 'DDM'],
     leadingGridIds: ['Georef', 'Gars'],
     enabledGridIds: ['Graticule', 'Georef', 'Gars'],
+    distanceUnit: 'NauticalMiles',
+    bearingStyle: 'TrueDegrees',
   },
 }
 

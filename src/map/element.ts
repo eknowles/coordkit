@@ -9,13 +9,14 @@ import { wrapLon } from '../core/geo/ellipsoid'
 import type { Box } from '../core/geo/geometry'
 import { basemapStyles } from './basemaps'
 import * as CameraRequest from './cameraRequest'
-import { ensureOverlayLayers, setOverlay } from './layers'
+import { ensureOverlayLayers, setOverlay, setRangeLine } from './layers'
 import { buildOverlayFrame } from './overlay'
 import {
   type MapProperties,
   initialMapProperties,
   mapPropertyNames,
 } from './properties'
+import { buildRangeLine } from './rangeLine'
 
 export const MAP_TAG = 'coordkit-map'
 
@@ -40,6 +41,8 @@ const cameraOf = (map: MapInstance): Camera.Camera => {
     pitch: map.getPitch(),
   }
 }
+
+const centreOf = (map: MapInstance): LatLon.LatLon => cameraOf(map).center
 
 const boundsOf = (map: MapInstance): Box => {
   const bounds = map.getBounds()
@@ -66,7 +69,7 @@ const errorReason = (error: unknown): string =>
 
 type Host = Readonly<{ map: MapInstance }>
 
-type AppliedKey = 'basemap' | 'projection' | 'camera'
+type AppliedKey = 'basemap' | 'projection' | 'camera' | 'pointer'
 type Applied = { -readonly [K in AppliedKey]?: MapProperties[K] } & {
   cameraRequestId?: number | undefined
 }
@@ -85,6 +88,8 @@ export class CoordkitMapElement extends HTMLElement {
   #isStyleReady = false
   #isLoaded = false
   #isSyncQueued = false
+  /** The grids are slow to build, so a cursor movement must not redraw them. */
+  #isOverlayStale = true
   #removeListeners: () => void = () => {}
 
   connectedCallback(): void {
@@ -114,7 +119,11 @@ export class CoordkitMapElement extends HTMLElement {
     name: K,
     value: MapProperties[K],
   ): void {
+    if (this.#properties[name] === value) {
+      return
+    }
     this.#properties = { ...this.#properties, [name]: value }
+    this.#isOverlayStale ||= name !== 'cursor'
     this.#queueSync()
   }
 
@@ -153,6 +162,7 @@ export class CoordkitMapElement extends HTMLElement {
       this.#isStyleReady = true
       ensureOverlayLayers(map)
       delete this.#applied.projection
+      this.#isOverlayStale = true
       this.#sync()
     }
     const onLoad = () => {
@@ -169,14 +179,28 @@ export class CoordkitMapElement extends HTMLElement {
       this.#renderOverlay()
       this.#emit('map-moved', cameraOf(map))
     }
-    const onMouseMove = (event: MapMouseEvent) =>
-      this.#emit('cursor-moved', pointOf(event))
-    const onMouseOut = () => this.#emit('cursor-left', {})
+    const onMove = () => {
+      if (this.#isTouch()) {
+        this.#emit('cursor-moved', centreOf(map))
+      }
+    }
+    // NOTE: a tap also makes mouse events, but on a touch screen the cursor is the map's centre.
+    const onMouseMove = (event: MapMouseEvent) => {
+      if (!this.#isTouch()) {
+        this.#emit('cursor-moved', pointOf(event))
+      }
+    }
+    const onMouseOut = () => {
+      if (!this.#isTouch()) {
+        this.#emit('cursor-left', {})
+      }
+    }
     const onClick = (event: MapMouseEvent) =>
       this.#emit('map-clicked', pointOf(event))
     map.on('style.load', onStyleLoad)
     map.on('load', onLoad)
     map.on('error', onError)
+    map.on('move', onMove)
     map.on('moveend', onMoveEnd)
     map.on('mousemove', onMouseMove)
     map.on('mouseout', onMouseOut)
@@ -185,6 +209,7 @@ export class CoordkitMapElement extends HTMLElement {
       map.off('style.load', onStyleLoad)
       map.off('load', onLoad)
       map.off('error', onError)
+      map.off('move', onMove)
       map.off('moveend', onMoveEnd)
       map.off('mousemove', onMouseMove)
       map.off('mouseout', onMouseOut)
@@ -211,7 +236,27 @@ export class CoordkitMapElement extends HTMLElement {
       this.#syncProjection(map)
       this.#syncCamera(map)
       this.#syncCameraRequest(map)
-      this.#renderOverlay()
+      this.#syncPointer(map)
+      if (this.#isOverlayStale) {
+        this.#renderOverlay()
+      }
+      this.#renderRangeLine(map)
+    }
+  }
+
+  #isTouch(): boolean {
+    return this.#properties.pointer === 'Touch'
+  }
+
+  /** The centre is a cursor position before the map first moves, so report it at once. */
+  #syncPointer(map: MapInstance): void {
+    const { pointer } = this.#properties
+    if (pointer === this.#applied.pointer) {
+      return
+    }
+    this.#applied.pointer = pointer
+    if (this.#isTouch()) {
+      this.#emit('cursor-moved', centreOf(map))
     }
   }
 
@@ -289,6 +334,7 @@ export class CoordkitMapElement extends HTMLElement {
     if (Option.isSome(this.#maybeHost)) {
       const { map } = this.#maybeHost.value
       const properties = this.#properties
+      this.#isOverlayStale = false
       const frame = buildOverlayFrame({
         gridToggles: properties.gridToggles,
         isGridLabelsVisible: properties.isGridLabelsVisible,
@@ -308,6 +354,22 @@ export class CoordkitMapElement extends HTMLElement {
       })
       setOverlay(map, frame)
     }
+  }
+
+  #renderRangeLine(map: MapInstance): void {
+    const { cue, cursor, isRangeLineVisible, ringUnit, basemap, profile } =
+      this.#properties
+    setRangeLine(
+      map,
+      buildRangeLine({
+        maybeCue: cue,
+        maybeCursor: cursor,
+        isVisible: isRangeLineVisible,
+        unit: ringUnit,
+        basemap,
+        profile,
+      }),
+    )
   }
 
   #emit(name: string, detail: unknown): void {
