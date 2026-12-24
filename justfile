@@ -15,6 +15,14 @@ install:
 dev port="5180":
     bun run dev --port {{port}}
 
+# Run the Effect UI trial (effect-ui.html) with the Effect UI devtools
+dev-effect-ui port="5190":
+    bunx vite --config vite.effect-ui.config.ts --port {{port}} --open /effect-ui.html
+
+# Build the Effect UI trial into dist-effect-ui/
+build-effect-ui:
+    bunx vite build --config vite.effect-ui.config.ts
+
 # Type-check the project
 typecheck:
     bun run typecheck

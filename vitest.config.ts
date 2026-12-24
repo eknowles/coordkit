@@ -18,6 +18,7 @@ export default defineConfig({
         'src/**/*.test.ts',
         'src/test/**',
         'src/app/entry.ts',
+        'src/effect-ui/entry.ts',
       ],
       reporter: ['text', 'text-summary', 'json-summary', 'html'],
       reportsDirectory: 'coverage',
