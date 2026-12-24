@@ -1,5 +1,8 @@
 set shell := ["bash", "-uc"]
 
+# Use the Bun pinned in package.json; the Bun already on PATH only does the first install
+export PATH := justfile_directory() / "node_modules/.bin" + ":" + env("PATH")
+
 # List recipes
 default:
     @just --list
@@ -16,11 +19,11 @@ dev port="5180":
 typecheck:
     bun run typecheck
 
-# Lint with oxlint and the Foldkit plugin rules
+# Lint with bun lint and the Foldkit plugin rules
 lint:
     bun run lint
 
-# Format the sources with oxfmt
+# Format the sources with bun fmt
 format:
     bun run format
 
@@ -28,13 +31,13 @@ format:
 format-check:
     bun run format:check
 
-# Run the unit and story tests
+# Run the unit and story tests with bun test
 test:
     bun run test
 
-# Run the tests with a coverage report (text, plus HTML in coverage/)
+# Run the tests in Vitest with a coverage report (text, plus HTML in coverage/)
 coverage:
-    bun run test --coverage
+    bun run coverage
 
 # Check formatting, lint, type-check and test with coverage
 check: format-check lint typecheck coverage
